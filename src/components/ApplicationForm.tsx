@@ -85,7 +85,10 @@ export function ApplicationForm() {
         setError(data.error || "Die Bewerbung konnte nicht gesendet werden.");
         return;
       }
-      setSuccessId(String(data.id ?? "ok"));
+      const rawId = String(data.id ?? "ok");
+      const ref =
+        /^\d+$/.test(rawId) ? `CL-${rawId.padStart(4, "0")}` : rawId;
+      setSuccessId(ref);
       setForm({ ...empty, positionId: defaultPosition });
     } catch {
       setError("Netzwerkfehler. Bitte versuchen Sie es erneut.");

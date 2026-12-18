@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 export default function DatenschutzPage() {
   return (
     <article className="legal">
+      <p className="section__eyebrow">Rechtliches</p>
       <h1>Datenschutzerklärung</h1>
       <p>
         CL Technology verarbeitet personenbezogene Daten im Rahmen dieser Website

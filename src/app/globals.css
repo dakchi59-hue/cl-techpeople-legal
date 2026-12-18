@@ -218,6 +218,13 @@ img {
   position: absolute;
   inset: 0;
   z-index: 0;
+  mask-image: linear-gradient(90deg, transparent 0%, transparent 28%, black 58%);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 28%,
+    black 58%
+  );
 }
 
 .hero__slide {
@@ -241,8 +248,20 @@ img {
   z-index: 1;
   width: min(1120px, calc(100% - 2.5rem));
   margin: 0 auto 4.5rem;
-  max-width: 40rem;
+  max-width: 36rem;
   animation: rise-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (max-width: 820px) {
+  .hero__media {
+    mask-image: linear-gradient(180deg, black 0%, black 42%, transparent 78%);
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      black 0%,
+      black 42%,
+      transparent 78%
+    );
+  }
 }
 
 .hero__brand {
@@ -342,27 +361,27 @@ img {
 }
 
 .focus-visual__panel--a {
-  width: min(42vw, 420px);
-  height: min(48vw, 460px);
-  right: 8%;
-  top: 12%;
+  width: min(38vw, 380px);
+  height: min(44vw, 420px);
+  right: 4%;
+  top: 10%;
   transform: rotate(8deg);
 }
 
 .focus-visual__panel--b {
-  width: min(28vw, 280px);
-  height: min(28vw, 280px);
-  right: 28%;
-  bottom: 18%;
+  width: min(24vw, 240px);
+  height: min(24vw, 240px);
+  right: 22%;
+  bottom: 16%;
   transform: rotate(-12deg);
   background: rgba(15, 118, 110, 0.12);
 }
 
 .focus-visual__code {
   position: absolute;
-  right: 14%;
-  top: 28%;
-  width: min(34vw, 320px);
+  right: 8%;
+  top: 26%;
+  width: min(30vw, 280px);
   display: grid;
   gap: 0.7rem;
 }
@@ -396,9 +415,9 @@ img {
 
 .focus-visual__rings {
   position: absolute;
-  right: 12%;
-  top: 18%;
-  width: min(48vw, 460px);
+  right: 2%;
+  top: 14%;
+  width: min(42vw, 420px);
   aspect-ratio: 1;
 }
 
@@ -422,9 +441,9 @@ img {
 
 .focus-visual__checks {
   position: absolute;
-  right: 18%;
-  bottom: 22%;
-  width: min(34vw, 300px);
+  right: 6%;
+  bottom: 20%;
+  width: min(30vw, 280px);
   display: grid;
   gap: 0.85rem;
 }
@@ -436,6 +455,18 @@ img {
   border: 1px solid rgba(12, 35, 64, 0.08);
   box-shadow: var(--shadow);
   position: relative;
+}
+
+.focus-visual__checks span::before {
+  content: "";
+  position: absolute;
+  left: 2.6rem;
+  top: 50%;
+  width: 42%;
+  height: 0.45rem;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  background: rgba(12, 35, 64, 0.16);
 }
 
 .focus-visual__checks span::after {
@@ -458,9 +489,9 @@ img {
 
 .focus-visual__arcs {
   position: absolute;
-  right: 5%;
-  top: 10%;
-  width: min(58vw, 560px);
+  right: -4%;
+  top: 8%;
+  width: min(48vw, 480px);
   aspect-ratio: 1;
   border-radius: 50%;
   background:
@@ -471,9 +502,9 @@ img {
 
 .focus-visual__nodes {
   position: absolute;
-  right: 12%;
-  top: 22%;
-  width: min(46vw, 440px);
+  right: 2%;
+  top: 18%;
+  width: min(40vw, 400px);
   aspect-ratio: 1;
 }
 
@@ -845,16 +876,30 @@ img {
 
 .legal {
   width: min(760px, calc(100% - 2.5rem));
-  margin: 2rem auto 4rem;
+  margin: 2.5rem auto 4rem;
+  padding: 2rem 0 1rem;
 }
 
 .legal h1 {
+  margin: 0 0 1rem;
   font-family: var(--font-display);
-  letter-spacing: -0.03em;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: var(--ink);
 }
 
 .legal p {
   color: var(--ink-soft);
+  font-size: 1.05rem;
+  max-width: 42rem;
+}
+
+.legal a {
+  color: var(--teal-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 @keyframes rise-in {
