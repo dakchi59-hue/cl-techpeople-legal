@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { JobAd } from "@/lib/jobs-db";
 
@@ -39,6 +40,9 @@ export function JobAdminPanel({ job }: { job: JobAd }) {
   return (
     <form className="apply-form" onSubmit={onSave}>
       <h2>Stellenanzeige bearbeiten</h2>
+      <p>
+        <Link href={`/verwaltung/stellenanzeige/${job.id}`}>Im Assistenten bearbeiten</Link>
+      </p>
       <label>Titel<input name="title" defaultValue={job.title} required /></label>
       <label>Ort<input name="location" defaultValue={job.location} /></label>
       <label>Art<input name="employmentType" defaultValue={job.employment_type} /></label>

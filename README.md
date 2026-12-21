@@ -19,7 +19,11 @@ npm run dev
 - `/profil` Bewerberprofil
 - `/karriere` Stellenanzeigen und Bewerbung
 - `/verwaltung` Administration, nur für Admins
-- `/verwaltung/stellenanzeige` neue Stellenanzeige
+- `/verwaltung/stellenanzeige` neue Stellenanzeige im Assistenten
+- `/verwaltung/stellenanzeige/[id]/social` Social Ads
+- `/verwaltung/stellenanzeige/[id]/screening` Screening
+- `/verwaltung/stellenanzeige/[id]/meta` Meta Setup
+- `/verwaltung/plattformen` Plattform-Setup für Meta, KI und weitere Dienste
 - `/verwaltung/admins/neu` neuen Admin anlegen
 - `/verwaltung/schulungen` Schulungen anlegen und verwalten
 - `/verwaltung/produkte` Produkte anlegen und verwalten
@@ -37,7 +41,7 @@ Umgebungsvariablen, Werte gehören nicht in Git:
 - `SESSION_SECRET` signiert die Anmeldesitzung
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, optional `SMTP_SECURE=1`
 - `SITE_ORIGIN` für Bestätigungslinks
-- `OPENAI_API_KEY` optional für die Lebenslauf-Auswertung
+- `OPENAI_API_KEY`, `CL_AI_API_KEY` oder `GROQ_API_KEY` optional für KI-Texte und die Lebenslauf-Auswertung
 
 Admins können den Mailserver unter `/verwaltung/mail` speichern. Das Passwort wird verschlüsselt gespeichert und nach dem Speichern nicht wieder angezeigt. Ein leeres Passwortfeld behält das aktuelle Passwort. `SESSION_SECRET` verschlüsselt dieses gespeicherte Passwort.
 
@@ -55,6 +59,8 @@ Wenn weder gespeicherte Einstellungen noch SMTP-Umgebungswerte vorhanden sind, w
 Das Kontaktformular speichert die Nachricht und sendet sie an das Kontaktziel. Reply-To ist die Besucheradresse, sonst die konfigurierte Antwortadresse. Absender ist der konfigurierte Absender.
 
 Ohne `OPENAI_API_KEY` wird der Lebenslauftext gelesen und nur eindeutig erkennbare Angaben übernommen.
+
+Stellenanzeigen entstehen im Admin-Assistenten. Ist kein KI-Schlüssel gespeichert und keine KI-Umgebungsvariable gesetzt, weist die Oberfläche darauf hin und die Texte können von Hand geschrieben werden. Meta veröffentlicht Facebook und Instagram gemeinsam. TikTok-Texte werden nur erzeugt und nicht gesendet. Der Standardstatus einer Meta-Kampagne ist `PAUSED`. Eine Veröffentlichung erfolgt erst nach ausdrücklicher Bestätigung. Plattform-Geheimnisse werden verschlüsselt gespeichert und nicht wieder vollständig angezeigt. Ein leeres Geheimnisfeld behält den aktuellen Wert.
 
 ## Build
 

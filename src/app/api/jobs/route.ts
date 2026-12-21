@@ -1,15 +1,13 @@
 import { NextResponse } from "next/server";
 import { isOwner } from "@/lib/admin";
+import { saveJobAd } from "@/lib/job-save";
+import { readWizardInput, validateWizard } from "@/lib/job-wizard";
 import { listJobAds } from "@/lib/jobs-db";
-import { sql } from "@/lib/db";
 import { isSameOriginRequest } from "@/lib/origin";
-
-function clean(value: unknown, max: number): string {
-  return typeof value === "string" ? value.trim().slice(0, max) : "";
-}
+import { getSessionUser } from "@/lib/session";
 
 export async function GET() {
-  return NextResponse.json({ items: await listJobAds() });
+  return NextResponse.json({ items: await listJobAds({ includeInactive: await isOwner() }) });
 }
 
 export async function POST(request: Request) {
@@ -19,22 +17,17 @@ export async function POST(request: Request) {
   if (!(await isOwner())) {
     return NextResponse.json({ error: "Nicht berechtigt." }, { status: 401 });
   }
-  const body = (await request.json()) as Record<string, unknown>;
-  const title = clean(body.title, 200);
-  if (!title) {
-    return NextResponse.json({ error: "Titel ist erforderlich." }, { status: 400 });
+  const user = await getSessionUser();
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Ungültige Daten." }, { status: 400 });
   }
-  const rows = await sql<{ id: number }>(
-    `insert into job_ads (title, location, employment_type, focus, summary, description)
-     values ($1,$2,$3,$4,$5,$6) returning id`,
-    [
-      title,
-      clean(body.location, 160),
-      clean(body.employmentType, 80),
-      clean(body.focus, 120),
-      clean(body.summary, 500),
-      clean(body.description, 8000),
-    ],
-  );
-  return NextResponse.json({ ok: true, id: rows[0]?.id });
+  const input = readWizardInput(body);
+  const invalid = validateWizard(input);
+  if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
+  const saved = await saveJobAd(input, user?.email ?? "admin");
+  if ("error" in saved) return NextResponse.json({ error: saved.error }, { status: 400 });
+  return NextResponse.json({ ok: true, id: saved.id });
 }

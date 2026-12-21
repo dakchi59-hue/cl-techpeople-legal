@@ -7,7 +7,7 @@ export function JobListAdminActions({ id }: { id: number }) {
 
   return (
     <div className="hero__actions">
-      <a className="btn btn--ghost btn--small" href={`/karriere/${id}`}>
+      <a className="btn btn--ghost btn--small" href={`/verwaltung/stellenanzeige/${id}`}>
         Bearbeiten
       </a>
       <button

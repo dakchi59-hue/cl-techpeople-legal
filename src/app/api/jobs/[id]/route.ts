@@ -1,12 +1,22 @@
 import { NextResponse } from "next/server";
 import { isOwner } from "@/lib/admin";
+import { saveJobAd } from "@/lib/job-save";
+import { clean, readWizardInput, validateWizard } from "@/lib/job-wizard";
+import { getJobAd } from "@/lib/jobs-db";
 import { sql } from "@/lib/db";
 import { isSameOriginRequest } from "@/lib/origin";
+import { getSessionUser } from "@/lib/session";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-function clean(value: unknown, max: number): string {
-  return typeof value === "string" ? value.trim().slice(0, max) : "";
+export async function GET(_request: Request, context: RouteContext) {
+  if (!(await isOwner())) {
+    return NextResponse.json({ error: "Nicht berechtigt." }, { status: 401 });
+  }
+  const { id } = await context.params;
+  const job = await getJobAd(Number(id));
+  if (!job) return NextResponse.json({ error: "Anzeige nicht gefunden." }, { status: 404 });
+  return NextResponse.json({ job });
 }
 
 export async function PUT(request: Request, context: RouteContext) {
@@ -17,7 +27,17 @@ export async function PUT(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Nicht berechtigt." }, { status: 401 });
   }
   const { id } = await context.params;
+  const numericId = Number(id);
   const body = (await request.json()) as Record<string, unknown>;
+  if (body.contractType || body.city || body.mission) {
+    const user = await getSessionUser();
+    const input = readWizardInput(body);
+    const invalid = validateWizard(input);
+    if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
+    const saved = await saveJobAd(input, user?.email ?? "admin", numericId);
+    if ("error" in saved) return NextResponse.json({ error: saved.error }, { status: 400 });
+    return NextResponse.json({ ok: true, id: saved.id });
+  }
   const title = clean(body.title, 200);
   if (!title) {
     return NextResponse.json({ error: "Titel ist erforderlich." }, { status: 400 });
@@ -32,7 +52,7 @@ export async function PUT(request: Request, context: RouteContext) {
       clean(body.focus, 120),
       clean(body.summary, 500),
       clean(body.description, 8000),
-      Number(id),
+      numericId,
     ],
   );
   return NextResponse.json({ ok: true });

@@ -14,6 +14,7 @@ const adminNav = {
     { href: "/verwaltung/admins/neu", label: "Neuer Admin anlegen" },
     { href: "/verwaltung/schulungen", label: "Schulungen" },
     { href: "/verwaltung/produkte", label: "Produkte" },
+    { href: "/verwaltung/plattformen", label: "Plattform-Setup" },
   ],
 };
 

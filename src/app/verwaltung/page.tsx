@@ -26,7 +26,7 @@ export default async function VerwaltungPage() {
       <div className="jobs">
         <Link href="/verwaltung/stellenanzeige" className="job">
           <h3>Neue Stellenanzeige</h3>
-          <p>Stellenanzeige anlegen. Bearbeiten und Löschen erfolgen auf der Karriereseite.</p>
+          <p>Assistent mit Eckdaten, KI, Social Ads, Screening und Meta Setup.</p>
         </Link>
         <Link href="/verwaltung/admins/neu" className="job">
           <h3>Neuer Admin anlegen</h3>
@@ -43,6 +43,10 @@ export default async function VerwaltungPage() {
         <Link href="/verwaltung/mail" className="job">
           <h3>E-Mail-Einstellungen</h3>
           <p>Mailserver und Kontaktziel bearbeiten.</p>
+        </Link>
+        <Link href="/verwaltung/plattformen" className="job">
+          <h3>Plattform-Setup</h3>
+          <p>Meta, KI und weitere Plattformen einrichten.</p>
         </Link>
       </div>
     </section>

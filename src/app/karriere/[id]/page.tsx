@@ -39,12 +39,38 @@ export default async function JobDetailPage({ params }: PageProps) {
       <header className="page-hero">
         <p className="section__eyebrow">Karriere</p>
         <h1>{job.title}</h1>
-        <p>{[job.focus, job.location, job.employment_type].filter(Boolean).join(" · ")}</p>
+        <p>
+          {[job.contract_type || job.focus, job.employment_type, job.city || job.location, job.country]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
       </header>
       <section className="section" style={{ paddingTop: "1rem" }}>
         <div className="about-panel">
-          <p>{job.summary}</p>
-          {job.description ? <p>{job.description}</p> : null}
+          {job.brand_mode === "kunde" ? <p>{job.client_company}</p> : <p>CL Technology GmbH</p>}
+          {job.brand_mode === "dual" && job.client_company ? <p>{job.client_company}</p> : null}
+          {job.remote ? <p>Remote: {job.remote_scope || "möglich"}</p> : null}
+          {job.description ? <p>{job.description}</p> : <p>{job.summary}</p>}
+          {job.mission ? (
+            <>
+              <h2>Aufgaben</h2>
+              <p>{job.mission}</p>
+            </>
+          ) : null}
+          {job.profile ? (
+            <>
+              <h2>Profil</h2>
+              <p>{job.profile}</p>
+            </>
+          ) : null}
+          {job.contact_email ? (
+            <p>
+              Ansprechpartner: {[job.contact_first_name, job.contact_last_name].filter(Boolean).join(" ")}
+              {job.contact_profession ? `, ${job.contact_profession}` : ""}
+              {` · ${job.contact_email}`}
+              {job.contact_phone ? ` · ${job.contact_phone}` : ""}
+            </p>
+          ) : null}
         </div>
 
         {owner ? <JobAdminPanel job={job} /> : null}
