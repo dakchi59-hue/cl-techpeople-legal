@@ -7,11 +7,6 @@ export function adminSecret(): string {
   return process.env.ADMIN_SECRET?.trim() ?? "";
 }
 
-/** Local unpublished runs have no ADMIN_SECRET on this VM. */
-export function isLocalOwnerFallback(): boolean {
-  return (process.env.CURSOR_APP_ID?.trim() ?? "") === "" && adminSecret() === "";
-}
-
 function ownerToken(secret: string): string {
   return createHmac("sha256", secret).update("cl-technology-owner").digest("hex");
 }
@@ -30,7 +25,6 @@ export function verifyAdminSecret(candidate: string): boolean {
 }
 
 export async function isOwner(): Promise<boolean> {
-  if (isLocalOwnerFallback()) return true;
   const secret = adminSecret();
   if (!secret) return false;
   const jar = await cookies();

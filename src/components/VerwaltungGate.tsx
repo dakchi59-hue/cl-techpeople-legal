@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 
-export function VerwaltungGate({ localFallback }: { localFallback: boolean }) {
+export function VerwaltungGate({ secretConfigured }: { secretConfigured: boolean }) {
   const [secret, setSecret] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -28,13 +28,11 @@ export function VerwaltungGate({ localFallback }: { localFallback: boolean }) {
         <p className="section__eyebrow">Inhaberbereich</p>
         <h1>Verwaltung</h1>
         <p>
-          Dieser Bereich ist nur für die Inhaberin oder den Inhaber. Die
-          öffentliche Website bleibt ohne Passwort erreichbar.
+          Dieser Bereich ist nur für die Administration. Die öffentliche Website
+          bleibt ohne Passwort erreichbar.
         </p>
       </header>
-      {localFallback ? (
-        <p>Lokaler Bearbeitungsmodus ist aktiv.</p>
-      ) : (
+      {secretConfigured ? (
         <form className="apply-form apply-shell" onSubmit={onSubmit}>
           <label>
             ADMIN_SECRET
@@ -43,6 +41,7 @@ export function VerwaltungGate({ localFallback }: { localFallback: boolean }) {
               value={secret}
               onChange={(e) => setSecret(e.target.value)}
               autoComplete="off"
+              required
             />
           </label>
           {error ? <p className="apply-form__error">{error}</p> : null}
@@ -50,6 +49,10 @@ export function VerwaltungGate({ localFallback }: { localFallback: boolean }) {
             Verwaltung öffnen
           </button>
         </form>
+      ) : (
+        <p className="apply-form__error">
+          ADMIN_SECRET ist nicht gesetzt. Die Bearbeitung bleibt gesperrt.
+        </p>
       )}
     </section>
   );

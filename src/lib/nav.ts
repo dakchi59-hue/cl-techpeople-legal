@@ -74,4 +74,14 @@ export const navItems: NavItem[] = [
     labelKey: "nav.produkte",
     defaultLabel: "Produkte",
   },
+  {
+    href: "/kontakt",
+    labelKey: "nav.kontakt",
+    defaultLabel: "Kontakt",
+  },
+  {
+    href: "/karriere",
+    labelKey: "nav.karriere",
+    defaultLabel: "Karriere",
+  },
 ];

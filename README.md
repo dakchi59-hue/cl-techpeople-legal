@@ -5,7 +5,7 @@ Marketing-Website für **CL Technology GmbH**.
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind CSS
-- Bewerbungen, Seitentexte, Schulungen und Produkte in Postgres / PGlite
+- Bewerbungen, Kontaktnachrichten, Seitentexte, Schulungen und Produkte in Postgres / PGlite
 
 ## Entwicklung
 
@@ -14,19 +14,23 @@ npm install
 npm run dev
 ```
 
+Setzen Sie vor dem Start die Umgebungsvariable `ADMIN_SECRET`. Ohne diesen Wert bleibt die Bearbeitung gesperrt. Der Wert gehört nicht in den Quellcode und nicht in Git.
+
 - `/` Startseite mit Unternehmensintro und 5er-Karussell
 - Leistungsseiten über das Hauptmenü
+- `/kontakt` Kontaktformular
 - `/karriere` Bewerbung
 - `/datenschutz`
-- `/verwaltung` Inhaberbereich
+- `/verwaltung` Administrationsbereich
 
 ## Bearbeitung
 
-Seitentexte, Schulungen und Produkte werden in der Datenbank gespeichert.
+Seitentexte, Schulungen und Produkte können nur nach Anmeldung mit `ADMIN_SECRET` geändert werden.
 
 - Umgebungsvariable: `ADMIN_SECRET`
-- Lokal ohne `ADMIN_SECRET` und ohne `CURSOR_APP_ID` ist ein klar gekennzeichneter lokaler Bearbeitungsmodus aktiv.
-- Nach der Veröffentlichung muss `ADMIN_SECRET` gesetzt sein. Der Wert gehört nicht in den Quellcode.
+- Lokal und nach der Veröffentlichung gilt dieselbe Regel: `/verwaltung` fragt den Schlüssel ab.
+- Besucher sehen weder „Texte bearbeiten“ noch die Verwaltungswerkzeuge.
+- Ohne gesetztes `ADMIN_SECRET` lehnen `/verwaltung` und die Bearbeitungs-APIs Änderungen ab.
 
 ## Build
 

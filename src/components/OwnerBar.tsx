@@ -4,16 +4,17 @@ import Link from "next/link";
 import { useOwnerMode } from "@/components/OwnerMode";
 
 export function OwnerBar() {
-  const { owner, localFallback, editing, setEditing } = useOwnerMode();
+  const { owner, editing, setEditing } = useOwnerMode();
   if (!owner) return null;
+
+  async function signOut() {
+    await fetch("/api/admin/session", { method: "DELETE" });
+    window.location.reload();
+  }
 
   return (
     <div className="owner-bar">
-      <p>
-        {localFallback
-          ? "Lokaler Bearbeitungsmodus (nur unveröffentlichte lokale Umgebung ohne ADMIN_SECRET)."
-          : "Inhaberbereich aktiv."}
-      </p>
+      <p>Administration aktiv.</p>
       <div className="owner-bar__actions">
         <button
           type="button"
@@ -25,6 +26,9 @@ export function OwnerBar() {
         <Link href="/verwaltung" className="btn btn--ghost btn--small">
           Verwaltung
         </Link>
+        <button type="button" className="btn btn--ghost btn--small" onClick={signOut}>
+          Abmelden
+        </button>
       </div>
     </div>
   );

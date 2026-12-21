@@ -13,13 +13,15 @@ export const contentDefaults: Record<string, string> = {
   "nav.schulungen.testing":
     "Schulungen im Bereich Softwaretesting – Vermittlung von Grundlagen, Methoden und Best Practices für professionelles Softwaretesting.",
   "nav.produkte": "Produkte",
+  "nav.kontakt": "Kontakt",
+  "nav.karriere": "Karriere",
 
   "home.intro.eyebrow": "Unternehmen",
   "home.intro.title": "CL Technology GmbH",
   "home.intro.lead":
     "CL Technology GmbH unterstützt Unternehmen bei der Verbesserung ihrer Softwarequalität, der Entwicklung individueller IT-Lösungen sowie bei der erfolgreichen Transformation von klassischen zu agilen Arbeitsweisen.",
   "home.intro.body":
-    "Schwerpunkt: Softwarequalität, agile Transformation und Entwicklung von IT-Lösungen. Auf Grundlage von 24 Jahren Berufserfahrung bieten wir praxisorientierte Dienstleistungen an.",
+    "Schwerpunkt: Softwarequalität, agile Transformation und Entwicklung von IT-Lösungen. Der Geschäftsführer verfügt über 24 Jahre Berufserfahrung. Auf dieser Grundlage bieten wir praxisorientierte Dienstleistungen an.",
 
   "home.carousel.agile.title": "Agile Transformation",
   "home.carousel.agile.text":
@@ -124,6 +126,11 @@ export const contentDefaults: Record<string, string> = {
   "produkte.empty":
     "Derzeit sind keine Produkte hinterlegt. Sobald Einträge angelegt werden, erscheinen sie auf dieser Seite.",
 
+  "kontakt.eyebrow": "Kontakt",
+  "kontakt.title": "Schreiben Sie uns",
+  "kontakt.lead":
+    "Senden Sie uns eine Nachricht mit Ihren Kontaktdaten. Wir melden uns bei Ihnen.",
+
   "karriere.eyebrow": "Karriere",
   "karriere.title": "Werden Sie Teil von CL Technology GmbH",
   "karriere.lead":
@@ -132,7 +139,7 @@ export const contentDefaults: Record<string, string> = {
   "datenschutz.eyebrow": "Rechtliches",
   "datenschutz.title": "Datenschutzerklärung",
   "datenschutz.p1":
-    "CL Technology GmbH verarbeitet personenbezogene Daten im Rahmen dieser Website und insbesondere im Bewerbungsprozess. Bewerbungsdaten (Name, Kontakt, Motivationsschreiben und optionale Angaben) werden ausschließlich zur Bearbeitung Ihrer Bewerbung gespeichert und nicht an Dritte verkauft.",
+    "CL Technology GmbH verarbeitet personenbezogene Daten im Rahmen dieser Website, im Kontaktformular und im Bewerbungsprozess. Kontaktanfragen (Name, E-Mail, optionale Telefonnummer und Nachricht) werden zur Bearbeitung Ihres Anliegens gespeichert. Bewerbungsdaten (Name, Kontakt, Motivationsschreiben und optionale Angaben) werden ausschließlich zur Bearbeitung Ihrer Bewerbung gespeichert und nicht an Dritte verkauft.",
   "datenschutz.p2":
     "Rechtsgrundlage der Verarbeitung ist Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahmen) sowie Ihre Einwilligung im Bewerbungsformular. Kontaktdaten und vollständige Angaben zum Verantwortlichen werden ergänzt, sobald die Firmendaten final vorliegen.",
   "datenschutz.p3":

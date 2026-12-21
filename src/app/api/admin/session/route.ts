@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import {
   OWNER_COOKIE,
   adminSecret,
-  isLocalOwnerFallback,
   isOwner,
   ownerCookieValue,
   verifyAdminSecret,
@@ -12,7 +11,6 @@ import { isSameOriginRequest } from "@/lib/origin";
 export async function GET() {
   return NextResponse.json({
     owner: await isOwner(),
-    localFallback: isLocalOwnerFallback(),
     secretConfigured: adminSecret() !== "",
   });
 }
@@ -20,9 +18,6 @@ export async function GET() {
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 403 });
-  }
-  if (isLocalOwnerFallback()) {
-    return NextResponse.json({ owner: true, localFallback: true });
   }
   if (adminSecret() === "") {
     return NextResponse.json(

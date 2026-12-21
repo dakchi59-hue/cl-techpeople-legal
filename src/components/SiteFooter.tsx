@@ -12,10 +12,9 @@ export function SiteFooter() {
           <EditableText k="footer.tag" as="p" className="site-footer__tag" />
         </div>
         <div className="site-footer__links">
+          <Link href="/kontakt">Kontakt</Link>
           <Link href="/karriere">Karriere</Link>
           <Link href="/datenschutz">Datenschutz</Link>
-          <Link href="/verwaltung">Verwaltung</Link>
-          <a href="mailto:karriere@cl-technology.de">Kontakt</a>
         </div>
       </div>
       <p className="site-footer__copy">

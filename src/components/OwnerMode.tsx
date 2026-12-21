@@ -11,7 +11,6 @@ import {
 
 type OwnerModeValue = {
   owner: boolean;
-  localFallback: boolean;
   editing: boolean;
   setEditing: (value: boolean) => void;
   content: Record<string, string>;
@@ -22,12 +21,10 @@ const OwnerModeContext = createContext<OwnerModeValue | null>(null);
 
 export function OwnerModeProvider({
   owner,
-  localFallback,
   content,
   children,
 }: {
   owner: boolean;
-  localFallback: boolean;
   content: Record<string, string>;
   children: ReactNode;
 }) {
@@ -50,13 +47,12 @@ export function OwnerModeProvider({
   const value = useMemo(
     () => ({
       owner,
-      localFallback,
       editing: owner && editing,
       setEditing,
       content: map,
       saveText,
     }),
-    [owner, localFallback, editing, map, saveText],
+    [owner, editing, map, saveText],
   );
 
   return (

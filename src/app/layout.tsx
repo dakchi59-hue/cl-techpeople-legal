@@ -4,7 +4,7 @@ import { OwnerBar } from "@/components/OwnerBar";
 import { OwnerModeProvider } from "@/components/OwnerMode";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { isLocalOwnerFallback, isOwner } from "@/lib/admin";
+import { isOwner } from "@/lib/admin";
 import { getContentMap } from "@/lib/content";
 import "./globals.css";
 
@@ -41,11 +41,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${syne.variable} ${jakarta.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <OwnerModeProvider
-          owner={owner}
-          localFallback={isLocalOwnerFallback()}
-          content={content}
-        >
+        <OwnerModeProvider owner={owner} content={content}>
           <SiteHeader />
           <OwnerBar />
           <main className="flex-1">{children}</main>
