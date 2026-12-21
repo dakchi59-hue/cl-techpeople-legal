@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { sql } from "@/lib/db";
 import { isLocalDev, sendMail, siteOrigin, smtpConfigured } from "@/lib/mail";
+import { resolveMailSettings } from "@/lib/mail-settings";
 
 export async function issueConfirmation(
   request: Request,
@@ -15,12 +16,14 @@ export async function issueConfirmation(
   );
   const confirmUrl = `${siteOrigin(request)}/bestaetigen?token=${token}`;
 
-  if (smtpConfigured()) {
-    await sendMail(
-      email,
-      "Bitte bestätigen Sie Ihre E-Mail-Adresse",
-      `Bitte bestätigen Sie Ihr Konto bei CL Technology GmbH:\n${confirmUrl}\n`,
-    );
+  if (await smtpConfigured()) {
+    const settings = await resolveMailSettings();
+    await sendMail({
+      to: email,
+      subject: "Bitte bestätigen Sie Ihre E-Mail-Adresse",
+      text: `Bitte bestätigen Sie Ihr Konto bei CL Technology GmbH:\n${confirmUrl}\n`,
+      replyTo: settings?.replyTo,
+    });
     return {
       mailSent: true,
       notice: "Wir haben eine Bestätigungs-E-Mail gesendet. Bitte prüfen Sie Ihr Postfach.",

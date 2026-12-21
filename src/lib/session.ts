@@ -12,7 +12,7 @@ export type SessionUser = {
   confirmed: boolean;
 };
 
-function sessionSecret(): string {
+export function sessionSecret(): string {
   const secret = process.env.SESSION_SECRET?.trim() ?? "";
   if (secret) return secret;
   if ((process.env.CURSOR_APP_ID?.trim() ?? "") !== "") {

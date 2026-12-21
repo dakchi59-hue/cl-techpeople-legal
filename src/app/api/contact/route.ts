@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { sendMail } from "@/lib/mail";
+import { resolveMailSettings } from "@/lib/mail-settings";
 import { sql } from "@/lib/db";
 import { isSameOriginRequest } from "@/lib/origin";
 
@@ -49,9 +51,48 @@ export async function POST(request: Request) {
     [name, email, phone || null, message],
   );
 
+  const settings = await resolveMailSettings();
+  if (!settings || !settings.contactTo) {
+    return NextResponse.json({
+      ok: true,
+      id: rows[0]?.id,
+      mailSent: false,
+      message:
+        "Ihre Nachricht wurde gespeichert. Es wurde keine E-Mail gesendet, weil kein Kontaktziel oder kein Mailserver konfiguriert ist.",
+    });
+  }
+
+  try {
+    await sendMail({
+      to: settings.contactTo,
+      subject: `Kontaktanfrage von ${name}`,
+      text: [
+        `Name: ${name}`,
+        `E-Mail: ${email}`,
+        phone ? `Telefon: ${phone}` : "",
+        "",
+        message,
+      ]
+        .filter((line, index, all) => line !== "" || all[index - 1] !== "")
+        .join("\n"),
+      replyTo: email || settings.replyTo,
+    });
+  } catch {
+    return NextResponse.json(
+      {
+        error:
+          "Ihre Nachricht wurde gespeichert, konnte aber nicht per E-Mail zugestellt werden.",
+        id: rows[0]?.id,
+        mailSent: false,
+      },
+      { status: 502 },
+    );
+  }
+
   return NextResponse.json({
     ok: true,
     id: rows[0]?.id,
+    mailSent: true,
     message: "Ihre Nachricht wurde erfolgreich übermittelt.",
   });
 }

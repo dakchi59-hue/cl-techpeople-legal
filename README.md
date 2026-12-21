@@ -19,6 +19,7 @@ npm run dev
 - `/profil` Bewerberprofil
 - `/karriere` Stellenanzeigen und Bewerbung
 - `/verwaltung` Administration
+- `/verwaltung/mail` E-Mail-Einstellungen, nur für Admins
 
 ## Konten und Administration
 
@@ -33,7 +34,20 @@ Umgebungsvariablen, Werte gehören nicht in Git:
 - `SITE_ORIGIN` für Bestätigungslinks
 - `OPENAI_API_KEY` optional für die Lebenslauf-Auswertung
 
-Wenn SMTP fehlt, wird keine E-Mail als gesendet ausgegeben. In der lokalen Entwicklung erscheint der Bestätigungslink auf der Seite.
+Admins können den Mailserver unter `/verwaltung/mail` speichern. Das Passwort wird verschlüsselt gespeichert und nach dem Speichern nicht wieder angezeigt. Ein leeres Passwortfeld behält das aktuelle Passwort. `SESSION_SECRET` verschlüsselt dieses gespeicherte Passwort.
+
+Sind noch keine Einstellungen gespeichert, gelten die `SMTP_*`-Umgebungsvariablen. Vorgesehene Standardwerte, ohne Passwort:
+
+- Host `smtp.ionos.de`
+- Port `465`
+- Verschlüsselung SSL/TLS, ohne STARTTLS
+- Benutzer `info@spantalent.de`
+- Absender `SpanTalent <info@spantalent.de>`
+- Antwortadresse und Kontaktziel `info@spantalent.de`
+
+Wenn weder gespeicherte Einstellungen noch SMTP-Umgebungswerte vorhanden sind, wird keine E-Mail als gesendet ausgegeben. In der lokalen Entwicklung erscheint der Bestätigungslink auf der Seite.
+
+Das Kontaktformular speichert die Nachricht und sendet sie an das Kontaktziel. Reply-To ist die Besucheradresse, sonst die konfigurierte Antwortadresse. Absender ist der konfigurierte Absender.
 
 Ohne `OPENAI_API_KEY` wird der Lebenslauftext gelesen und nur eindeutig erkennbare Angaben übernommen.
 

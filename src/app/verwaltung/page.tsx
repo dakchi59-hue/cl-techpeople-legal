@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CatalogEditor } from "@/components/CatalogEditor";
 import { CreateAdminForm } from "@/components/CreateAdminForm";
 import { JobEditor } from "@/components/JobEditor";
@@ -31,6 +32,9 @@ export default async function VerwaltungPage() {
         <p>
           Schulungen, Produkte und Stellenanzeigen anlegen, ändern oder löschen.
           Seitentexte bearbeiten Sie über „Texte bearbeiten“ in der Leiste.
+        </p>
+        <p>
+          <Link href="/verwaltung/mail">E-Mail-Einstellungen</Link>
         </p>
       </header>
       <section className="section" style={{ paddingTop: "1rem" }}>
