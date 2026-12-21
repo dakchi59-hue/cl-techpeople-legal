@@ -1,3 +1,4 @@
+import { formatAiProviderError, redactAiSecrets } from "@/lib/ai-providers";
 import { resolveAiTextConfig } from "@/lib/platform-settings";
 
 export type JobTexts = {
@@ -50,11 +51,32 @@ async function chatJson(system: string, user: string, temperature: number): Prom
       }),
       signal: controller.signal,
     });
-    if (!response.ok) throw new Error("Die KI-Anfrage ist fehlgeschlagen.");
-    const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+    const raw = await response.text();
+    if (!response.ok) {
+      throw new Error(formatAiProviderError(response.status, raw, config.apiKey));
+    }
+    let data: { choices?: { message?: { content?: string } }[] };
+    try {
+      data = JSON.parse(raw) as { choices?: { message?: { content?: string } }[] };
+    } catch {
+      throw new Error(
+        formatAiProviderError(response.status, "Die Anbieterantwort war kein gültiges JSON.", config.apiKey),
+      );
+    }
     const content = data.choices?.[0]?.message?.content ?? "";
-    const parsed = JSON.parse(content) as Record<string, unknown>;
-    return parsed;
+    try {
+      return JSON.parse(content) as Record<string, unknown>;
+    } catch {
+      throw new Error("Die KI-Antwort enthielt kein gültiges JSON.");
+    }
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("Die KI-Anfrage hat das Zeitlimit überschritten.");
+    }
+    if (error instanceof Error) {
+      throw new Error(redactAiSecrets(error.message, config.apiKey));
+    }
+    throw new Error("Die KI-Anfrage ist fehlgeschlagen.");
   } finally {
     clearTimeout(timer);
   }

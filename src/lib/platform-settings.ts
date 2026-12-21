@@ -1,3 +1,4 @@
+import { aiProviderPreset, normalizeAiProvider, resolveAiBaseUrl } from "@/lib/ai-providers";
 import { sql } from "@/lib/db";
 import { decryptSecret, encryptSecret } from "@/lib/secret-box";
 
@@ -177,6 +178,12 @@ export async function savePlatform(
   if (service === "meta") {
     config.publish_status = config.publish_status === "ACTIVE" ? "ACTIVE" : "PAUSED";
   }
+  if (service === "ai_text") {
+    const provider = normalizeAiProvider(String(config.provider || "openai")) || "openai";
+    config.provider = provider;
+    const preset = aiProviderPreset(provider);
+    if (preset && !String(config.model || "").trim()) config.model = preset.model;
+  }
   const secrets = { ...(existing?.secrets ?? {}) };
   for (const field of SECRET_FIELDS[service]) {
     const incoming = typeof input[field] === "string" ? input[field].trim() : "";
@@ -217,11 +224,25 @@ export async function resolveAiTextConfig(): Promise<{
     process.env.OPENAI_API_KEY?.trim() ||
     "";
   if (!apiKey) return null;
-  const groq = !stored && Boolean(process.env.GROQ_API_KEY?.trim()) && !process.env.CL_AI_API_KEY && !process.env.OPENAI_API_KEY;
+  const groqEnv =
+    !stored &&
+    Boolean(process.env.GROQ_API_KEY?.trim()) &&
+    !process.env.CL_AI_API_KEY &&
+    !process.env.OPENAI_API_KEY;
+  const provider = groqEnv ? "groq" : normalizeAiProvider(String(config.provider || "openai")) || "openai";
+  const preset = aiProviderPreset(provider);
+  const savedModel = String(config.model || "").trim();
+  const model =
+    process.env.CL_AI_MODEL?.trim() ||
+    (groqEnv && (!savedModel || savedModel === "gpt-4o-mini")
+      ? preset?.model
+      : savedModel) ||
+    preset?.model ||
+    "gpt-4o-mini";
   return {
     apiKey,
-    baseUrl: String(config.base_url || (groq ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1")),
-    model: process.env.CL_AI_MODEL?.trim() || String(config.model || "gpt-4o-mini"),
+    baseUrl: resolveAiBaseUrl(provider, String(config.base_url || "")),
+    model,
     timeout: Number(config.timeout) || 40,
     maxTokens: Number(config.max_tokens) || 3500,
     temperature: Number(config.temperature) || 0.4,

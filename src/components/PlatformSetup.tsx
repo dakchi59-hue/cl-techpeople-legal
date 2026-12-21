@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { AI_PROVIDERS, aiProviderPreset } from "@/lib/ai-providers";
 
 type PublicPlatform = {
   service: string;
@@ -176,6 +177,41 @@ export function PlatformSetup() {
                   autoComplete="new-password"
                   onChange={(e) => setSecrets({ ...secrets, [field.key]: e.target.value })}
                 />
+              ) : current.service === "ai_text" && field.key === "provider" ? (
+                <select
+                  value={String(current.config[field.key] ?? "openai")}
+                  onChange={(e) => {
+                    const provider = e.target.value;
+                    const preset = aiProviderPreset(provider);
+                    setBuiltin((items) =>
+                      items.map((item) =>
+                        item.service === current.service
+                          ? {
+                              ...item,
+                              config: {
+                                ...item.config,
+                                provider,
+                                ...(preset
+                                  ? { base_url: preset.baseUrl, model: preset.model }
+                                  : {}),
+                              },
+                            }
+                          : item,
+                      ),
+                    );
+                  }}
+                >
+                  {Object.values(AI_PROVIDERS).map((provider) => (
+                    <option key={provider.id} value={provider.id}>
+                      {provider.label}
+                    </option>
+                  ))}
+                  {!aiProviderPreset(String(current.config.provider ?? "")) ? (
+                    <option value={String(current.config.provider ?? "")}>
+                      {String(current.config.provider ?? "")}
+                    </option>
+                  ) : null}
+                </select>
               ) : field.key === "publish_status" ? (
                 <select
                   value={String(current.config[field.key] ?? "PAUSED")}
