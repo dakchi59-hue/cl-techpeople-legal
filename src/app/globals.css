@@ -130,9 +130,9 @@ img {
 }
 
 .site-header__inner {
-  max-width: 1120px;
+  width: min(1120px, calc(100% - 2.5rem));
   margin: 0 auto;
-  padding: 0.85rem 1.25rem;
+  padding: 0.85rem 0;
   min-height: var(--header-h);
   display: flex;
   align-items: center;
@@ -273,6 +273,20 @@ img {
 
   .hero__content {
     margin-bottom: 2.5rem;
+  }
+
+  .focus-visual__panel,
+  .focus-visual__code,
+  .focus-visual__checks,
+  .focus-visual__nodes {
+    display: none;
+  }
+
+  .focus-visual__rings,
+  .focus-visual__arcs {
+    opacity: 0.45;
+    right: -18%;
+    top: 6%;
   }
 }
 
