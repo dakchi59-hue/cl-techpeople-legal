@@ -3,16 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-
-const links = [
-  { href: "/#leistungen", label: "Leistungen" },
-  { href: "/#unternehmen", label: "Unternehmen" },
-  { href: "/karriere", label: "Karriere" },
-];
+import { useOwnerMode } from "@/components/OwnerMode";
+import { navItems } from "@/lib/nav";
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const { content } = useOwnerMode();
   const [open, setOpen] = useState(false);
+  const [openSubs, setOpenSubs] = useState<string[]>([]);
+
+  function toggleSub(href: string) {
+    setOpenSubs((current) =>
+      current.includes(href)
+        ? current.filter((item) => item !== href)
+        : [...current, href],
+    );
+  }
 
   return (
     <header className="site-header">
@@ -29,7 +35,7 @@ export function SiteHeader() {
           className="nav-toggle"
           aria-expanded={open}
           aria-controls="site-nav"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => setOpen((value) => !value)}
         >
           <span className="sr-only">Menü</span>
           <span aria-hidden="true" />
@@ -41,27 +47,52 @@ export function SiteHeader() {
           className={`site-nav ${open ? "is-open" : ""}`}
           aria-label="Hauptnavigation"
         >
-          {links.map((link) => {
+          {navItems.map((item) => {
+            const label = content[item.labelKey] ?? item.defaultLabel;
             const active =
-              link.href === "/karriere" && pathname.startsWith("/karriere");
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const subOpen = openSubs.includes(item.href);
             return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={active ? "is-active" : undefined}
-                onClick={() => setOpen(false)}
+              <div
+                key={item.href}
+                className={`nav-item ${item.children ? "has-sub" : ""}`}
               >
-                {link.label}
-              </Link>
+                <div className="nav-item__row">
+                  <Link
+                    href={item.href}
+                    className={active ? "is-active" : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    {label}
+                  </Link>
+                  {item.children ? (
+                    <button
+                      type="button"
+                      className="nav-sub-toggle"
+                      aria-expanded={subOpen}
+                      onClick={() => toggleSub(item.href)}
+                    >
+                      <span className="sr-only">Untermenü {label}</span>
+                      ▾
+                    </button>
+                  ) : null}
+                </div>
+                {item.children ? (
+                  <div className={`nav-sub ${subOpen ? "is-open" : ""}`}>
+                    {item.children.map((child) => (
+                      <Link
+                        key={child.href}
+                        href={child.href}
+                        onClick={() => setOpen(false)}
+                      >
+                        {content[child.labelKey] ?? child.defaultLabel}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             );
           })}
-          <Link
-            href="/karriere#bewerben"
-            className="btn btn--small"
-            onClick={() => setOpen(false)}
-          >
-            Bewerben
-          </Link>
         </nav>
       </div>
     </header>

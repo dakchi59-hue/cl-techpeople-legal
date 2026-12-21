@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Syne } from "next/font/google";
+import { OwnerBar } from "@/components/OwnerBar";
+import { OwnerModeProvider } from "@/components/OwnerMode";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { isLocalOwnerFallback, isOwner } from "@/lib/admin";
+import { getContentMap } from "@/lib/content";
 import "./globals.css";
 
 const syne = Syne({
@@ -16,6 +20,8 @@ const jakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700"],
 });
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: {
     default:
@@ -23,19 +29,28 @@ export const metadata: Metadata = {
     template: "%s · CL Technology GmbH",
   },
   description:
-    "CL Technology GmbH unterstützt Unternehmen bei Softwarequalität, individueller Entwicklung von IT-Lösungen und agiler Transformation. Karriere und Bewerbung online.",
+    "CL Technology GmbH unterstützt Unternehmen bei Softwarequalität, individueller Entwicklung von IT-Lösungen und agiler Transformation.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const [content, owner] = await Promise.all([getContentMap(), isOwner()]);
+
   return (
     <html
       lang="de"
       className={`${syne.variable} ${jakarta.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
+        <OwnerModeProvider
+          owner={owner}
+          localFallback={isLocalOwnerFallback()}
+          content={content}
+        >
+          <SiteHeader />
+          <OwnerBar />
+          <main className="flex-1">{children}</main>
+          <SiteFooter />
+        </OwnerModeProvider>
       </body>
     </html>
   );

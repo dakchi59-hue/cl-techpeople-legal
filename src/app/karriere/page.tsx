@@ -2,25 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ApplicationForm } from "@/components/ApplicationForm";
+import { EditableText } from "@/components/EditableText";
 import { jobs } from "@/lib/jobs";
 
 export const metadata: Metadata = {
   title: "Karriere",
   description:
-    "Offene Stellen bei CL Technology GmbH und Online-Bewerbung in Softwarequalität, agiler Transformation und Entwicklung von IT-Lösungen.",
+    "Offene Stellen bei CL Technology GmbH und Online-Bewerbung.",
 };
 
 export default function KarrierePage() {
   return (
     <>
       <header className="page-hero">
-        <p className="section__eyebrow">Karriere</p>
-        <h1>Werden Sie Teil von CL Technology GmbH</h1>
-        <p>
-          Registrieren und bewerben Sie sich auf offene Positionen. Wir prüfen
-          jede Bewerbung persönlich und speichern Ihre Angaben sicher für den
-          Auswahlprozess.
-        </p>
+        <EditableText k="karriere.eyebrow" as="p" className="section__eyebrow" />
+        <EditableText k="karriere.title" as="h1" />
+        <EditableText k="karriere.lead" as="p" />
       </header>
 
       <section className="section" style={{ paddingTop: "1.5rem" }}>

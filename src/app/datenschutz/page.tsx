@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EditableText } from "@/components/EditableText";
 
 export const metadata: Metadata = {
   title: "Datenschutz",
@@ -9,26 +10,11 @@ export const metadata: Metadata = {
 export default function DatenschutzPage() {
   return (
     <article className="legal">
-      <p className="section__eyebrow">Rechtliches</p>
-      <h1>Datenschutzerklärung</h1>
-      <p>
-        CL Technology GmbH verarbeitet personenbezogene Daten im Rahmen dieser Website
-        und insbesondere im Bewerbungsprozess. Bewerbungsdaten (Name, Kontakt,
-        Motivationsschreiben und optionale Angaben) werden ausschließlich zur
-        Bearbeitung Ihrer Bewerbung gespeichert und nicht an Dritte verkauft.
-      </p>
-      <p>
-        Rechtsgrundlage der Verarbeitung ist Art. 6 Abs. 1 lit. b DSGVO
-        (vorvertragliche Maßnahmen) sowie Ihre Einwilligung im
-        Bewerbungsformular. Kontaktdaten und vollständige Angaben zum
-        Verantwortlichen werden ergänzt, sobald die Firmendaten final vorliegen.
-      </p>
-      <p>
-        Bei Fragen zum Datenschutz oder zur Löschung Ihrer Bewerbungsdaten
-        erreichen Sie uns über{" "}
-        <a href="mailto:karriere@cl-technology.de">karriere@cl-technology.de</a>
-        .
-      </p>
+      <EditableText k="datenschutz.eyebrow" as="p" className="section__eyebrow" />
+      <EditableText k="datenschutz.title" as="h1" />
+      <EditableText k="datenschutz.p1" as="p" />
+      <EditableText k="datenschutz.p2" as="p" />
+      <EditableText k="datenschutz.p3" as="p" />
     </article>
   );
 }

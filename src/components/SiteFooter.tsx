@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { EditableText } from "@/components/EditableText";
 
 export function SiteFooter() {
   return (
@@ -6,13 +9,12 @@ export function SiteFooter() {
       <div className="site-footer__inner">
         <div>
           <p className="site-footer__brand">CL Technology GmbH</p>
-          <p className="site-footer__tag">
-            Softwarequalität · Agile Transformation · Entwicklung von IT-Lösungen
-          </p>
+          <EditableText k="footer.tag" as="p" className="site-footer__tag" />
         </div>
         <div className="site-footer__links">
           <Link href="/karriere">Karriere</Link>
           <Link href="/datenschutz">Datenschutz</Link>
+          <Link href="/verwaltung">Verwaltung</Link>
           <a href="mailto:karriere@cl-technology.de">Kontakt</a>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { connection } from "next/server";
 import pg from "pg";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
@@ -16,6 +17,12 @@ export async function sql<T = Record<string, unknown>>(
   if (databaseUrl !== "") {
     cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
     return (await cache.dbPool.query(text, params)).rows as T[];
+  }
+  if (
+    process.env.npm_lifecycle_event !== "build" &&
+    process.env.NEXT_PHASE !== "phase-production-build"
+  ) {
+    await connection();
   }
   const building =
     process.env.npm_lifecycle_event === "build" ||
