@@ -275,19 +275,6 @@ img {
     margin-bottom: 2.5rem;
   }
 
-  .focus-visual__panel,
-  .focus-visual__code,
-  .focus-visual__checks,
-  .focus-visual__nodes {
-    display: none;
-  }
-
-  .focus-visual__rings,
-  .focus-visual__arcs {
-    opacity: 0.45;
-    right: -18%;
-    top: 6%;
-  }
 }
 
 .hero__brand {
@@ -1067,5 +1054,22 @@ img {
   .job {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+@media (max-width: 820px) {
+  .focus-visual__grid,
+  .focus-visual__panel,
+  .focus-visual__code,
+  .focus-visual__checks,
+  .focus-visual__nodes {
+    display: none !important;
+  }
+
+  .focus-visual__rings,
+  .focus-visual__arcs {
+    opacity: 0.35;
+    right: -22%;
+    top: 4%;
   }
 }
