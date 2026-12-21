@@ -211,16 +211,3 @@ export async function reviseSocialPackage(
   };
 }
 
-export function localLeadSvg(title: string, city: string, index: number): string {
-  const safeTitle = title.replace(/[<>&]/g, "");
-  const safeCity = city.replace(/[<>&]/g, "");
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
-  <rect width="1080" height="1920" fill="#0c2340"/>
-  <rect x="72" y="72" width="936" height="1776" rx="36" fill="#123554"/>
-  <text x="120" y="280" fill="#7ddecf" font-size="42" font-family="Arial">CL Technology GmbH</text>
-  <text x="120" y="420" fill="#ffffff" font-size="64" font-family="Arial">${safeTitle}</text>
-  <text x="120" y="520" fill="#d5e4ef" font-size="40" font-family="Arial">${safeCity}</text>
-  <text x="120" y="1700" fill="#7ddecf" font-size="36" font-family="Arial">Motiv ${index}</text>
-</svg>`;
-}

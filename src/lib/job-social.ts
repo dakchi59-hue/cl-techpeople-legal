@@ -1,4 +1,4 @@
-import { localLeadSvg } from "@/lib/job-ai";
+import { generateLeadImages } from "@/lib/job-images";
 import { getJobAd } from "@/lib/jobs-db";
 import { metaReady, readConfig, readSecret } from "@/lib/platform-settings";
 import { sql } from "@/lib/db";
@@ -63,22 +63,32 @@ export async function saveDraft(jobId: number, draft: Partial<AdsDraft>): Promis
   return (await loadDraft(jobId))!;
 }
 
-export async function ensureLocalImages(jobId: number): Promise<void> {
-  const existing = await sql<{ n: number }>(
-    "select count(*)::int as n from job_ad_media where job_id = $1 and kind = 'image'",
+export async function replaceLeadImages(jobId: number): Promise<string[]> {
+  const job = await getJobAd(jobId);
+  if (!job) throw new Error("Anzeige nicht gefunden.");
+  const images = await generateLeadImages(job);
+  await sql(
+    "delete from job_ad_media where job_id = $1 and kind = 'image' and (mime = 'image/svg+xml' or filename like 'motiv-%')",
     [jobId],
   );
-  if ((existing[0]?.n ?? 0) > 0) return;
-  const job = await getJobAd(jobId);
-  if (!job) return;
-  for (const index of [1, 2, 3]) {
-    const svg = localLeadSvg(job.title, job.city || job.location, index);
+  for (const image of images) {
     await sql(
       `insert into job_ad_media (job_id, kind, filename, mime, content)
-       values ($1, 'image', $2, 'image/svg+xml', $3)`,
-      [jobId, `motiv-${index}.svg`, Buffer.from(svg, "utf8")],
+       values ($1, 'image', $2, $3, $4)`,
+      [jobId, image.filename, image.mime, image.content],
     );
   }
+  return images.map((image) => image.source);
+}
+
+export async function ensureLocalImages(jobId: number): Promise<void> {
+  const existing = await sql<{ mime: string; filename: string }>(
+    "select mime, filename from job_ad_media where job_id = $1 and kind = 'image'",
+    [jobId],
+  );
+  const photographic = existing.some((item) => item.mime !== "image/svg+xml" && !item.filename.endsWith(".svg"));
+  if (photographic) return;
+  await replaceLeadImages(jobId);
 }
 
 export async function listMedia(jobId: number) {

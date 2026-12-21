@@ -20,7 +20,7 @@ type Draft = {
 type MediaItem = { id: number; kind: string; filename: string; mime?: string };
 
 function imageLabel(filename: string): string {
-  const match = /^motiv-(\d+)\.svg$/i.exec(filename);
+  const match = /^motiv-(\d+)\.(svg|jpe?g|png|webp)$/i.exec(filename);
   if (match) return `Motiv ${match[1]}`;
   return filename;
 }
@@ -46,48 +46,67 @@ export function SocialAdsPanel({ jobId }: { jobId: number }) {
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [imageHint, setImageHint] = useState("");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void fetch(`/api/jobs/${jobId}/ads`)
       .then((response) => response.json())
-      .then((data: { draft?: Draft | null; media?: typeof media; aiConfigured?: boolean }) => {
+      .then((data: { draft?: Draft | null; media?: typeof media; aiConfigured?: boolean; imageHint?: string }) => {
         if (data.draft) setDraft({ ...emptyDraft, ...data.draft });
         setMedia(data.media ?? []);
         setAiConfigured(Boolean(data.aiConfigured));
+        setImageHint(data.imageHint ?? "");
       });
   }, [jobId]);
 
   async function post(action: string, extra: Record<string, unknown> = {}) {
     setError(null);
-    setNotice(null);
-    const response = await fetch(`/api/jobs/${jobId}/ads`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action,
-        brandMode: draft.brand_mode,
-        tone: draft.tone,
-        hint: draft.hint,
-        platforms,
-        instruction,
-        metaPrimary: draft.meta_primary,
-        metaHeadline: draft.meta_headline,
-        metaCta: draft.meta_cta,
-        tiktokHook: draft.tiktok_hook,
-        tiktokScript: draft.tiktok_script,
-        tiktokCaption: draft.tiktok_caption,
-        tiktokHashtags: draft.tiktok_hashtags,
-        ...extra,
-      }),
-    });
-    const data = (await response.json()) as { error?: string; draft?: Draft; media?: typeof media; feedback?: string };
-    if (!response.ok) {
-      setError(data.error || "Aktion fehlgeschlagen.");
-      return;
+    setNotice(action === "local-images" ? "Fotografische Motive werden erzeugt. Das kann einen Moment dauern." : null);
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/jobs/${jobId}/ads`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          brandMode: draft.brand_mode,
+          tone: draft.tone,
+          hint: draft.hint,
+          platforms,
+          instruction,
+          metaPrimary: draft.meta_primary,
+          metaHeadline: draft.meta_headline,
+          metaCta: draft.meta_cta,
+          tiktokHook: draft.tiktok_hook,
+          tiktokScript: draft.tiktok_script,
+          tiktokCaption: draft.tiktok_caption,
+          tiktokHashtags: draft.tiktok_hashtags,
+          ...extra,
+        }),
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        draft?: Draft;
+        media?: typeof media;
+        feedback?: string;
+        imageHint?: string;
+      };
+      if (!response.ok) {
+        setNotice(null);
+        setError(data.error || "Aktion fehlgeschlagen.");
+        return;
+      }
+      if (data.draft) setDraft({ ...emptyDraft, ...data.draft });
+      if (data.media) setMedia(data.media);
+      if (data.imageHint) setImageHint(data.imageHint);
+      setNotice(data.feedback || "Gespeichert.");
+    } catch {
+      setNotice(null);
+      setError("Aktion fehlgeschlagen.");
+    } finally {
+      setBusy(false);
     }
-    if (data.draft) setDraft({ ...emptyDraft, ...data.draft });
-    if (data.media) setMedia(data.media);
-    setNotice(data.feedback || "Gespeichert.");
   }
 
   async function onUpload(event: FormEvent<HTMLFormElement>) {
@@ -138,9 +157,10 @@ export function SocialAdsPanel({ jobId }: { jobId: number }) {
         </label>
         <label>Zusätzlicher Hinweis<input value={draft.hint} onChange={(e) => setDraft({ ...draft, hint: e.target.value })} /></label>
         <div className="hero__actions">
-          <button className="btn" type="button" onClick={() => void post("generate")}>Social-Texte erzeugen</button>
-          <button className="btn btn--ghost" type="button" onClick={() => void post("local-images")}>Lokale Motive erzeugen</button>
+          <button className="btn" type="button" disabled={busy} onClick={() => void post("generate")}>Social-Texte erzeugen</button>
+          <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => void post("local-images")}>Motive erzeugen</button>
         </div>
+        {imageHint ? <p className="apply-form__hint">{imageHint}</p> : null}
         <h2>Meta für Facebook und Instagram</h2>
         <label>Primärtext<textarea rows={5} value={draft.meta_primary} onChange={(e) => setDraft({ ...draft, meta_primary: e.target.value })} /></label>
         <label>Überschrift<input value={draft.meta_headline} onChange={(e) => setDraft({ ...draft, meta_headline: e.target.value })} /></label>
@@ -178,7 +198,7 @@ export function SocialAdsPanel({ jobId }: { jobId: number }) {
               ))}
           </div>
         ) : (
-          <p className="apply-form__hint">Noch keine Bilder vorhanden. Erzeugen Sie die lokalen Motive, damit die Vorschau erscheint.</p>
+          <p className="apply-form__hint">Noch keine Bilder vorhanden. Erzeugen Sie die Motive, damit die Vorschau erscheint.</p>
         )}
         {media.some((item) => item.kind === "video") ? (
           <ul>

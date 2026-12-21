@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
 import { isOwner } from "@/lib/admin";
-import { generateSocialPackage, localLeadSvg, reviseSocialPackage } from "@/lib/job-ai";
+import { generateSocialPackage, reviseSocialPackage } from "@/lib/job-ai";
+import { imageGenerationHint } from "@/lib/job-images";
 import { clean } from "@/lib/job-wizard";
 import { getJobAd } from "@/lib/jobs-db";
-import { ensureLocalImages, listMedia, loadDraft, saveDraft } from "@/lib/job-social";
+import { ensureLocalImages, listMedia, loadDraft, replaceLeadImages, saveDraft } from "@/lib/job-social";
 import { aiTextConfigured } from "@/lib/platform-settings";
 import { isSameOriginRequest } from "@/lib/origin";
-import { sql } from "@/lib/db";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+export const maxDuration = 300;
 
 export async function GET(_request: Request, context: RouteContext) {
   if (!(await isOwner())) return NextResponse.json({ error: "Nicht berechtigt." }, { status: 401 });
@@ -20,6 +22,7 @@ export async function GET(_request: Request, context: RouteContext) {
     draft: await loadDraft(jobId),
     media: await listMedia(jobId),
     aiConfigured: await aiTextConfigured(),
+    imageHint: await imageGenerationHint(),
   });
 }
 
@@ -112,15 +115,24 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   if (action === "local-images") {
-    await sql("delete from job_ad_media where job_id = $1 and kind = 'image' and mime = 'image/svg+xml'", [jobId]);
-    for (const index of [1, 2, 3]) {
-      const svg = localLeadSvg(job.title, job.city || job.location, index);
-      await sql(
-        `insert into job_ad_media (job_id, kind, filename, mime, content) values ($1,'image',$2,'image/svg+xml',$3)`,
-        [jobId, `motiv-${index}.svg`, Buffer.from(svg, "utf8")],
+    try {
+      const sources = await replaceLeadImages(jobId);
+      const stock = sources.filter((source) => source === "openverse-real").length;
+      const feedback =
+        stock === 3
+          ? "Drei Motive mit echten Fotos erzeugt."
+          : `Drei Motive erzeugt. ${stock} davon sind echte Fotos.`;
+      return NextResponse.json({
+        media: await listMedia(jobId),
+        feedback,
+        imageHint: await imageGenerationHint(),
+      });
+    } catch (error) {
+      return NextResponse.json(
+        { error: error instanceof Error ? error.message : "Die Motive konnten nicht erzeugt werden." },
+        { status: 400 },
       );
     }
-    return NextResponse.json({ media: await listMedia(jobId) });
   }
 
   return NextResponse.json({ error: "Unbekannte Aktion." }, { status: 400 });
