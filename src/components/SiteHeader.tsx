@@ -6,7 +6,11 @@ import { useState } from "react";
 import { useOwnerMode } from "@/components/OwnerMode";
 import { navItems } from "@/lib/nav";
 
-export function SiteHeader() {
+export function SiteHeader({
+  signedIn,
+}: {
+  signedIn: boolean;
+}) {
   const pathname = usePathname();
   const { content } = useOwnerMode();
   const [open, setOpen] = useState(false);
@@ -93,6 +97,20 @@ export function SiteHeader() {
               </div>
             );
           })}
+          {signedIn ? (
+            <Link href="/profil" onClick={() => setOpen(false)}>
+              Mein Profil
+            </Link>
+          ) : (
+            <>
+              <Link href="/anmelden" onClick={() => setOpen(false)}>
+                Anmelden
+              </Link>
+              <Link href="/registrieren" onClick={() => setOpen(false)}>
+                Registrieren
+              </Link>
+            </>
+          )}
         </nav>
       </div>
     </header>

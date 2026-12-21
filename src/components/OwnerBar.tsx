@@ -8,7 +8,7 @@ export function OwnerBar() {
   if (!owner) return null;
 
   async function signOut() {
-    await fetch("/api/admin/session", { method: "DELETE" });
+    await fetch("/api/auth/logout", { method: "POST" });
     window.location.reload();
   }
 

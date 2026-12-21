@@ -1,22 +1,9 @@
 import { NextResponse } from "next/server";
+import { getJobAd } from "@/lib/jobs-db";
+import { loadProfile, profileReadyForApply } from "@/lib/profile";
+import { getSessionUser } from "@/lib/session";
 import { sql } from "@/lib/db";
-import { getJob } from "@/lib/jobs";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MAX_TEXT = 4000;
-
-function isSameOriginRequest(request: Request): boolean {
-  const site = request.headers.get("sec-fetch-site");
-  if (site === "same-origin" || site === "none") return true;
-  if (site) return false;
-  const origin = request.headers.get("origin");
-  if (!origin || origin === "null") return false;
-  try {
-    return new URL(origin).origin === new URL(request.url).origin;
-  } catch {
-    return false;
-  }
-}
+import { isSameOriginRequest } from "@/lib/origin";
 
 function clean(value: unknown, max = 200): string {
   if (typeof value !== "string") return "";
@@ -28,6 +15,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 403 });
   }
 
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json({ error: "Bitte melden Sie sich an, um sich zu bewerben." }, { status: 401 });
+  }
+  if (!user.confirmed) {
+    return NextResponse.json(
+      { error: "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse." },
+      { status: 403 },
+    );
+  }
+  if (user.role !== "user" && user.role !== "admin") {
+    return NextResponse.json({ error: "Nicht berechtigt." }, { status: 403 });
+  }
+
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -35,36 +36,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Ungültige Daten." }, { status: 400 });
   }
 
-  const firstName = clean(body.firstName, 80);
-  const lastName = clean(body.lastName, 80);
-  const email = clean(body.email, 160).toLowerCase();
-  const phone = clean(body.phone, 40);
-  const positionId = clean(body.positionId, 80);
-  const linkedinUrl = clean(body.linkedinUrl, 300);
-  const portfolioUrl = clean(body.portfolioUrl, 300);
-  const coverLetter = clean(body.coverLetter, MAX_TEXT);
-  const experienceYears = clean(body.experienceYears, 40);
-  const availableFrom = clean(body.availableFrom, 80);
+  const jobId = Number(body.positionId);
+  const coverLetter = clean(body.coverLetter, 4000);
   const privacyAccepted = body.privacyAccepted === true;
-
-  const job = getJob(positionId);
+  const job = Number.isInteger(jobId) ? await getJobAd(jobId) : undefined;
   if (!job) {
-    return NextResponse.json(
-      { error: "Bitte wählen Sie eine offene Position." },
-      { status: 400 },
-    );
-  }
-  if (!firstName || !lastName) {
-    return NextResponse.json(
-      { error: "Bitte geben Sie Vor- und Nachnamen an." },
-      { status: 400 },
-    );
-  }
-  if (!EMAIL_RE.test(email)) {
-    return NextResponse.json(
-      { error: "Bitte geben Sie eine gültige E-Mail-Adresse an." },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Bitte wählen Sie eine offene Position." }, { status: 400 });
   }
   if (coverLetter.length < 40) {
     return NextResponse.json(
@@ -79,25 +56,28 @@ export async function POST(request: Request) {
     );
   }
 
+  const bundle = await loadProfile(user.id, user.email);
+  const missing = profileReadyForApply(bundle.profile);
+  if (missing) {
+    return NextResponse.json({ error: missing }, { status: 400 });
+  }
+
   const rows = await sql<{ id: string }>(
     `insert into applications (
-      first_name, last_name, email, phone, position_id, position_title,
-      linkedin_url, portfolio_url, cover_letter, experience_years,
-      available_from, privacy_accepted
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+      user_id, first_name, last_name, email, phone, position_id, position_title,
+      cover_letter, available_from, privacy_accepted
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
     returning id`,
     [
-      firstName,
-      lastName,
-      email,
-      phone || null,
-      job.id,
+      user.id,
+      bundle.profile.firstName,
+      bundle.profile.lastName,
+      user.email,
+      bundle.profile.phone,
+      String(job.id),
       job.title,
-      linkedinUrl || null,
-      portfolioUrl || null,
       coverLetter,
-      experienceYears || null,
-      availableFrom || null,
+      bundle.profile.availableFrom,
       privacyAccepted,
     ],
   );

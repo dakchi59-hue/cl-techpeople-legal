@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { isOwner } from "@/lib/admin";
 import { getContentMap } from "@/lib/content";
+import { getSessionUser } from "@/lib/session";
 import "./globals.css";
 
 const syne = Syne({
@@ -33,7 +34,11 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [content, owner] = await Promise.all([getContentMap(), isOwner()]);
+  const [content, owner, user] = await Promise.all([
+    getContentMap(),
+    isOwner(),
+    getSessionUser(),
+  ]);
 
   return (
     <html
@@ -42,7 +47,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <OwnerModeProvider owner={owner} content={content}>
-          <SiteHeader />
+          <SiteHeader signedIn={Boolean(user)} />
           <OwnerBar />
           <main className="flex-1">{children}</main>
           <SiteFooter />

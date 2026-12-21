@@ -5,7 +5,7 @@ Marketing-Website für **CL Technology GmbH**.
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind CSS
-- Bewerbungen, Kontaktnachrichten, Seitentexte, Schulungen und Produkte in Postgres / PGlite
+- Konten, Profile, Dokumente, Stellenanzeigen, Bewerbungen und CMS-Daten in Postgres / PGlite
 
 ## Entwicklung
 
@@ -14,23 +14,28 @@ npm install
 npm run dev
 ```
 
-Setzen Sie vor dem Start die Umgebungsvariable `ADMIN_SECRET`. Ohne diesen Wert bleibt die Bearbeitung gesperrt. Der Wert gehört nicht in den Quellcode und nicht in Git.
+- `/registrieren` Konto mit E-Mail und Passwort
+- `/anmelden` Anmeldung
+- `/profil` Bewerberprofil
+- `/karriere` Stellenanzeigen und Bewerbung
+- `/verwaltung` Administration
 
-- `/` Startseite mit Unternehmensintro und 5er-Karussell
-- Leistungsseiten über das Hauptmenü
-- `/kontakt` Kontaktformular
-- `/karriere` Bewerbung
-- `/datenschutz`
-- `/verwaltung` Administrationsbereich
+## Konten und Administration
 
-## Bearbeitung
+Passwörter werden nur als Hash gespeichert. Öffentliche Registrierung legt ein normales Benutzerkonto an. Bis zur E-Mail-Bestätigung kann sich der Benutzer nicht bewerben.
 
-Seitentexte, Schulungen und Produkte können nur nach Anmeldung mit `ADMIN_SECRET` geändert werden.
+Die Administration erfolgt über ein Admin-Konto, nicht mehr über einen öffentlichen Bearbeitungsschlüssel.
 
-- Umgebungsvariable: `ADMIN_SECRET`
-- Lokal und nach der Veröffentlichung gilt dieselbe Regel: `/verwaltung` fragt den Schlüssel ab.
-- Besucher sehen weder „Texte bearbeiten“ noch die Verwaltungswerkzeuge.
-- Ohne gesetztes `ADMIN_SECRET` lehnen `/verwaltung` und die Bearbeitungs-APIs Änderungen ab.
+Umgebungsvariablen, Werte gehören nicht in Git:
+
+- `SESSION_SECRET` signiert die Anmeldesitzung
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, optional `SMTP_SECURE=1`
+- `SITE_ORIGIN` für Bestätigungslinks
+- `OPENAI_API_KEY` optional für die Lebenslauf-Auswertung
+
+Wenn SMTP fehlt, wird keine E-Mail als gesendet ausgegeben. In der lokalen Entwicklung erscheint der Bestätigungslink auf der Seite.
+
+Ohne `OPENAI_API_KEY` wird der Lebenslauftext gelesen und nur eindeutig erkennbare Angaben übernommen.
 
 ## Build
 
