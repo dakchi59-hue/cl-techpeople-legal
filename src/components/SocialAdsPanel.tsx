@@ -17,6 +17,14 @@ type Draft = {
   tiktok_hashtags: string;
 };
 
+type MediaItem = { id: number; kind: string; filename: string; mime?: string };
+
+function imageLabel(filename: string): string {
+  const match = /^motiv-(\d+)\.svg$/i.exec(filename);
+  if (match) return `Motiv ${match[1]}`;
+  return filename;
+}
+
 const emptyDraft: Draft = {
   brand_mode: "org",
   tone: "professional",
@@ -35,7 +43,7 @@ export function SocialAdsPanel({ jobId }: { jobId: number }) {
   const [aiConfigured, setAiConfigured] = useState(true);
   const [platforms, setPlatforms] = useState("all");
   const [instruction, setInstruction] = useState("");
-  const [media, setMedia] = useState<{ id: number; kind: string; filename: string }[]>([]);
+  const [media, setMedia] = useState<MediaItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -153,9 +161,35 @@ export function SocialAdsPanel({ jobId }: { jobId: number }) {
         <label>Bis zu drei Bilder und optional ein MP4<input name="files" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.mp4" multiple /></label>
         <button className="btn btn--ghost" type="submit">Medien hochladen</button>
       </form>
-      <ul>
-        {media.map((item) => <li key={item.id}>{item.kind}: {item.filename}</li>)}
-      </ul>
+      <section className="ad-previews-block" aria-labelledby="ad-previews-title">
+        <h2 id="ad-previews-title">Vorschau der erzeugten Bilder</h2>
+        {media.some((item) => item.kind === "image") ? (
+          <div className="ad-previews">
+            {media
+              .filter((item) => item.kind === "image")
+              .map((item) => (
+                <figure key={item.id}>
+                  <img
+                    src={`/api/jobs/${jobId}/media/${item.id}`}
+                    alt={`${imageLabel(item.filename)} für diese Stellenanzeige`}
+                  />
+                  <figcaption>{imageLabel(item.filename)}</figcaption>
+                </figure>
+              ))}
+          </div>
+        ) : (
+          <p className="apply-form__hint">Noch keine Bilder vorhanden. Erzeugen Sie die lokalen Motive, damit die Vorschau erscheint.</p>
+        )}
+        {media.some((item) => item.kind === "video") ? (
+          <ul>
+            {media
+              .filter((item) => item.kind === "video")
+              .map((item) => (
+                <li key={item.id}>Video: {item.filename}</li>
+              ))}
+          </ul>
+        ) : null}
+      </section>
       <p><Link href={`/verwaltung/stellenanzeige/${jobId}/screening`}>Weiter zum Screening</Link></p>
     </div>
   );
