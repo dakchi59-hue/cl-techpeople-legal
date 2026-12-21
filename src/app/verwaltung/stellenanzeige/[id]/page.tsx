@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { JobWizard } from "@/components/JobWizard";
 import { VerwaltungGate } from "@/components/VerwaltungGate";
 import { isOwner } from "@/lib/admin";
+import { contactFromProfile } from "@/lib/job-wizard";
 import { getJobAd } from "@/lib/jobs-db";
+import { loadProfile } from "@/lib/profile";
 import { aiTextConfigured } from "@/lib/platform-settings";
 import { getSessionUser } from "@/lib/session";
 
@@ -17,9 +19,10 @@ export default async function EditJobPage({ params }: PageProps) {
     getSessionUser(),
     aiTextConfigured(),
   ]);
-  if (!owner) return <VerwaltungGate signedIn={Boolean(user)} />;
+  if (!owner || !user) return <VerwaltungGate signedIn={Boolean(user)} />;
   const job = await getJobAd(Number((await params).id));
   if (!job) notFound();
+  const profile = await loadProfile(user.id, user.email);
   return (
     <section className="section">
       <header className="page-hero" style={{ marginTop: 0 }}>
@@ -27,7 +30,12 @@ export default async function EditJobPage({ params }: PageProps) {
         <h1>{job.title}</h1>
         <p>Anzeige bearbeiten und danach mit Social Ads fortfahren.</p>
       </header>
-      <JobWizard job={job} adminEmail={user?.email ?? ""} aiConfigured={aiConfigured} />
+      <JobWizard
+        job={job}
+        adminEmail={user.email}
+        aiConfigured={aiConfigured}
+        contact={contactFromProfile(profile.profile)}
+      />
     </section>
   );
 }

@@ -47,8 +47,7 @@ export default async function JobDetailPage({ params }: PageProps) {
       </header>
       <section className="section" style={{ paddingTop: "1rem" }}>
         <div className="about-panel">
-          {job.brand_mode === "kunde" ? <p>{job.client_company}</p> : <p>CL Technology GmbH</p>}
-          {job.brand_mode === "dual" && job.client_company ? <p>{job.client_company}</p> : null}
+          <p>CL Technology GmbH</p>
           {job.remote ? <p>Remote: {job.remote_scope || "möglich"}</p> : null}
           {job.description ? <p>{job.description}</p> : <p>{job.summary}</p>}
           {job.mission ? (

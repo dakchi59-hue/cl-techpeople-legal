@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { WizardSteps } from "@/components/WizardSteps";
 import {
@@ -9,17 +10,10 @@ import {
   COUNTRIES,
   SCHEDULE_TYPES,
   buildReference,
+  missingContactMessage,
+  type JobContact,
 } from "@/lib/job-wizard";
 import type { JobAd } from "@/lib/jobs-db";
-
-type ClientContact = {
-  id: number;
-  first_name: string;
-  last_name: string;
-  profession: string;
-  email: string;
-  phone: string;
-};
 
 const empty = {
   title: "",
@@ -29,31 +23,22 @@ const empty = {
   city: "",
   remote: false,
   remoteScope: "",
-  clientCompany: "",
-  clientFirstName: "",
-  clientLastName: "",
-  clientProfession: "",
-  clientEmail: "",
-  clientPhone: "",
   description: "",
   mission: "",
   profile: "",
   brandMode: "org",
-  contactFirstName: "",
-  contactLastName: "",
-  contactProfession: "",
-  contactEmail: "",
-  contactPhone: "",
 };
 
 export function JobWizard({
   job,
   adminEmail,
   aiConfigured,
+  contact,
 }: {
   job?: JobAd;
   adminEmail: string;
   aiConfigured: boolean;
+  contact: JobContact;
 }) {
   const router = useRouter();
   const [step, setStep] = useState(1);
@@ -67,30 +52,18 @@ export function JobWizard({
           city: job.city || job.location,
           remote: Boolean(job.remote),
           remoteScope: job.remote_scope,
-          clientCompany: job.client_company,
-          clientFirstName: job.client_first_name,
-          clientLastName: job.client_last_name,
-          clientProfession: job.client_profession,
-          clientEmail: job.client_email,
-          clientPhone: job.client_phone,
           description: job.description,
           mission: job.mission,
           profile: job.profile,
           brandMode: job.brand_mode || "org",
-          contactFirstName: job.contact_first_name,
-          contactLastName: job.contact_last_name,
-          contactProfession: job.contact_profession,
-          contactEmail: job.contact_email || adminEmail,
-          contactPhone: job.contact_phone,
         }
-      : { ...empty, contactEmail: adminEmail },
+      : empty,
   );
-  const [companies, setCompanies] = useState<string[]>([]);
-  const [contacts, setContacts] = useState<ClientContact[]>([]);
   const [instruction, setInstruction] = useState("");
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const contactMessage = missingContactMessage(contact);
   const reference = useMemo(
     () => job?.reference || buildReference(form.title || "Stelle", adminEmail),
     [adminEmail, form.title, job?.reference],
@@ -99,26 +72,6 @@ export function JobWizard({
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [key]: value }));
   }
-
-  useEffect(() => {
-    void fetch("/api/jobs/clients")
-      .then((response) => response.json())
-      .then((data: { companies?: { name: string }[] }) => {
-        setCompanies((data.companies ?? []).map((item) => item.name));
-      })
-      .catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    if (!form.clientCompany) {
-      setContacts([]);
-      return;
-    }
-    void fetch(`/api/jobs/clients?company=${encodeURIComponent(form.clientCompany)}`)
-      .then((response) => response.json())
-      .then((data: { contacts?: ClientContact[] }) => setContacts(data.contacts ?? []))
-      .catch(() => undefined);
-  }, [form.clientCompany]);
 
   async function runAi(mode: "generate" | "revise") {
     setBusy(true);
@@ -177,6 +130,19 @@ export function JobWizard({
           KI ist nicht eingerichtet. Sie können die Anzeigentexte von Hand schreiben.
         </p>
       ) : null}
+      {contactMessage ? (
+        <p className="apply-form__error">
+          {contactMessage}{" "}
+          <Link href="/profil">Mein Profil</Link>
+        </p>
+      ) : (
+        <p className="apply-form__hint">
+          Ansprechpartner aus Ihrem Profil: {[contact.firstName, contact.lastName].filter(Boolean).join(" ")}
+          {contact.profession ? `, ${contact.profession}` : ""}
+          {contact.email ? ` · ${contact.email}` : ""}
+          {contact.phone ? ` · ${contact.phone}` : ""}
+        </p>
+      )}
       {step === 1 ? (
         <form
           className="apply-form"
@@ -212,45 +178,6 @@ export function JobWizard({
           {form.remote ? (
             <label>Remote-Umfang *<input value={form.remoteScope} onChange={(e) => set("remoteScope", e.target.value)} required /></label>
           ) : null}
-          <label>
-            Kundenunternehmen *
-            <input list="client-companies" value={form.clientCompany} onChange={(e) => set("clientCompany", e.target.value)} required />
-            <datalist id="client-companies">
-              {companies.map((name) => <option key={name} value={name} />)}
-            </datalist>
-          </label>
-          {contacts.length ? (
-            <label>
-              Vorhandener Kundenkontakt
-              <select
-                defaultValue=""
-                onChange={(e) => {
-                  const contact = contacts.find((item) => String(item.id) === e.target.value);
-                  if (!contact) return;
-                  setForm((current) => ({
-                    ...current,
-                    clientFirstName: contact.first_name,
-                    clientLastName: contact.last_name,
-                    clientProfession: contact.profession,
-                    clientEmail: contact.email,
-                    clientPhone: contact.phone,
-                  }));
-                }}
-              >
-                <option value="">Kontakt wählen</option>
-                {contacts.map((contact) => (
-                  <option key={contact.id} value={contact.id}>
-                    {contact.first_name} {contact.last_name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <label>Vorname Kundenkontakt *<input value={form.clientFirstName} onChange={(e) => set("clientFirstName", e.target.value)} required /></label>
-          <label>Nachname Kundenkontakt *<input value={form.clientLastName} onChange={(e) => set("clientLastName", e.target.value)} required /></label>
-          <label>Funktion Kundenkontakt *<input value={form.clientProfession} onChange={(e) => set("clientProfession", e.target.value)} required /></label>
-          <label>E-Mail Kundenkontakt *<input type="email" value={form.clientEmail} onChange={(e) => set("clientEmail", e.target.value)} required /></label>
-          <label>Telefon Kundenkontakt *<input value={form.clientPhone} onChange={(e) => set("clientPhone", e.target.value)} required /></label>
           <label>Zusätzliche KI-Anweisung<input value={instruction} onChange={(e) => setInstruction(e.target.value)} /></label>
           {error ? <p className="apply-form__error">{error}</p> : null}
           <div className="hero__actions">
@@ -271,11 +198,6 @@ export function JobWizard({
               {BRAND_MODES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
           </label>
-          <label>Vorname Ansprechpartner *<input value={form.contactFirstName} onChange={(e) => set("contactFirstName", e.target.value)} required /></label>
-          <label>Nachname Ansprechpartner *<input value={form.contactLastName} onChange={(e) => set("contactLastName", e.target.value)} required /></label>
-          <label>Funktion Ansprechpartner *<input value={form.contactProfession} onChange={(e) => set("contactProfession", e.target.value)} required /></label>
-          <label>E-Mail Ansprechpartner *<input type="email" value={form.contactEmail} onChange={(e) => set("contactEmail", e.target.value)} required /></label>
-          <label>Telefon Ansprechpartner *<input value={form.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} required /></label>
           <p className="apply-form__hint">Referenz: {reference}</p>
           <label>KI-Überarbeitung<input value={instruction} onChange={(e) => setInstruction(e.target.value)} /></label>
           {feedback ? <p className="apply-form__success">{feedback}</p> : null}
@@ -285,7 +207,9 @@ export function JobWizard({
             <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => void runAi("revise")}>
               Texte mit KI überarbeiten
             </button>
-            <button className="btn" type="submit" disabled={busy}>Speichern und weiter zu Social Ads</button>
+            <button className="btn" type="submit" disabled={busy || Boolean(contactMessage)}>
+              Speichern und weiter zu Social Ads
+            </button>
           </div>
         </form>
       )}

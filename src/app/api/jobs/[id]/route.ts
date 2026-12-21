@@ -34,7 +34,8 @@ export async function PUT(request: Request, context: RouteContext) {
     const input = readWizardInput(body);
     const invalid = validateWizard(input);
     if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
-    const saved = await saveJobAd(input, user?.email ?? "admin", numericId);
+    if (!user) return NextResponse.json({ error: "Nicht berechtigt." }, { status: 401 });
+    const saved = await saveJobAd(input, user, numericId);
     if ("error" in saved) return NextResponse.json({ error: saved.error }, { status: 400 });
     return NextResponse.json({ ok: true, id: saved.id });
   }

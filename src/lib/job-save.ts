@@ -1,34 +1,16 @@
 import { generateScreeningQuestions } from "@/lib/job-ai";
-import { buildReference, publicSummary, type JobWizardInput } from "@/lib/job-wizard";
+import {
+  COMPANY_NAME,
+  buildReference,
+  contactFromProfile,
+  missingContactMessage,
+  publicSummary,
+  type JobContact,
+  type JobWizardInput,
+} from "@/lib/job-wizard";
 import { findActiveDuplicate } from "@/lib/jobs-db";
+import { loadProfile } from "@/lib/profile";
 import { sql } from "@/lib/db";
-
-async function upsertClient(input: JobWizardInput): Promise<void> {
-  const companies = await sql<{ id: number }>(
-    `insert into client_companies (name) values ($1)
-     on conflict (name) do update set name = excluded.name
-     returning id`,
-    [input.clientCompany],
-  );
-  const companyId = companies[0]?.id;
-  if (!companyId) return;
-  const existing = await sql<{ id: number }>(
-    "select id from client_contacts where company_id = $1 and lower(email) = lower($2)",
-    [companyId, input.clientEmail],
-  );
-  if (existing[0]) {
-    await sql(
-      `update client_contacts set first_name=$1, last_name=$2, profession=$3, phone=$4 where id=$5`,
-      [input.clientFirstName, input.clientLastName, input.clientProfession, input.clientPhone, existing[0].id],
-    );
-    return;
-  }
-  await sql(
-    `insert into client_contacts (company_id, first_name, last_name, profession, email, phone)
-     values ($1,$2,$3,$4,$5,$6)`,
-    [companyId, input.clientFirstName, input.clientLastName, input.clientProfession, input.clientEmail, input.clientPhone],
-  );
-}
 
 async function replaceScreening(jobId: number, input: JobWizardInput): Promise<void> {
   const questions = await generateScreeningQuestions({
@@ -55,23 +37,27 @@ async function replaceScreening(jobId: number, input: JobWizardInput): Promise<v
 
 export async function saveJobAd(
   input: JobWizardInput,
-  adminEmail: string,
+  admin: { id: number; email: string },
   jobId?: number,
 ): Promise<{ id: number } | { error: string }> {
+  const bundle = await loadProfile(admin.id, admin.email);
+  const contact: JobContact = contactFromProfile(bundle.profile);
+  const missing = missingContactMessage(contact);
+  if (missing) return { error: missing };
+
   const duplicate = await findActiveDuplicate({
     title: input.title,
     city: input.city,
     country: input.country,
-    company: input.clientCompany,
+    company: COMPANY_NAME,
     excludeId: jobId,
   });
   if (duplicate) {
-    return { error: "Es gibt bereits eine aktive Anzeige mit diesem Titel, Ort und Unternehmen." };
+    return { error: "Es gibt bereits eine aktive Anzeige mit diesem Titel und Ort." };
   }
-  await upsertClient(input);
   const location = [input.city, input.country].filter(Boolean).join(", ");
   const summary = publicSummary(input.description);
-  const reference = buildReference(input.title, adminEmail);
+  const reference = buildReference(input.title, admin.email);
   const values = [
     input.title,
     location,
@@ -84,20 +70,20 @@ export async function saveJobAd(
     input.city,
     input.remote,
     input.remoteScope,
-    input.clientCompany,
-    input.clientFirstName,
-    input.clientLastName,
-    input.clientProfession,
-    input.clientEmail,
-    input.clientPhone,
+    COMPANY_NAME,
+    "",
+    "",
+    "",
+    "",
+    "",
     input.mission,
     input.profile,
     input.brandMode,
-    input.contactFirstName,
-    input.contactLastName,
-    input.contactProfession,
-    input.contactEmail,
-    input.contactPhone,
+    contact.firstName,
+    contact.lastName,
+    contact.profession,
+    contact.email,
+    contact.phone,
     reference,
   ];
 

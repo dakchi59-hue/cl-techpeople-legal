@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     scheduleType: clean(body.scheduleType, 80),
     remote: body.remote === true ? "ja" : "nein",
     remoteScope: clean(body.remoteScope, 160),
-    company: clean(body.clientCompany, 200),
+    company: "CL Technology GmbH",
   };
   try {
     if (body.mode === "revise") {

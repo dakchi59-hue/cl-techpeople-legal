@@ -26,8 +26,6 @@ export const COUNTRIES = [
   "Polen",
 ];
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export type JobWizardInput = {
   title: string;
   contractType: string;
@@ -36,22 +34,51 @@ export type JobWizardInput = {
   city: string;
   remote: boolean;
   remoteScope: string;
-  clientCompany: string;
-  clientFirstName: string;
-  clientLastName: string;
-  clientProfession: string;
-  clientEmail: string;
-  clientPhone: string;
   description: string;
   mission: string;
   profile: string;
   brandMode: string;
-  contactFirstName: string;
-  contactLastName: string;
-  contactProfession: string;
-  contactEmail: string;
-  contactPhone: string;
 };
+
+export type JobContact = {
+  firstName: string;
+  lastName: string;
+  profession: string;
+  email: string;
+  phone: string;
+};
+
+export const COMPANY_NAME = "CL Technology GmbH";
+
+export function contactFromProfile(profile: {
+  firstName: string;
+  lastName: string;
+  profession: string;
+  email: string;
+  phone: string;
+}): JobContact {
+  return {
+    firstName: profile.firstName.trim(),
+    lastName: profile.lastName.trim(),
+    profession: profile.profession.trim(),
+    email: profile.email.trim().toLowerCase(),
+    phone: profile.phone.trim(),
+  };
+}
+
+export function missingContactMessage(contact: JobContact): string | null {
+  const missing = [
+    [contact.firstName, "Vorname"],
+    [contact.lastName, "Nachname"],
+    [contact.profession, "Beruf"],
+    [contact.email, "E-Mail"],
+    [contact.phone, "Telefonnummer"],
+  ]
+    .filter(([value]) => !value)
+    .map(([, label]) => label);
+  if (!missing.length) return null;
+  return `Im Profil fehlen Kontaktdaten: ${missing.join(", ")}. Bitte ergänzen Sie Ihr Profil, bevor Sie die Anzeige speichern.`;
+}
 
 export function clean(value: unknown, max = 200): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -66,21 +93,10 @@ export function readWizardInput(body: Record<string, unknown>): JobWizardInput {
     city: clean(body.city, 120),
     remote: body.remote === true || body.remote === "true" || body.remote === "on",
     remoteScope: clean(body.remoteScope, 160),
-    clientCompany: clean(body.clientCompany, 200),
-    clientFirstName: clean(body.clientFirstName, 80),
-    clientLastName: clean(body.clientLastName, 80),
-    clientProfession: clean(body.clientProfession, 120),
-    clientEmail: clean(body.clientEmail, 160).toLowerCase(),
-    clientPhone: clean(body.clientPhone, 60),
     description: clean(body.description, 8000),
     mission: clean(body.mission, 8000),
     profile: clean(body.profile, 8000),
     brandMode: clean(body.brandMode, 20) || "org",
-    contactFirstName: clean(body.contactFirstName, 80),
-    contactLastName: clean(body.contactLastName, 80),
-    contactProfession: clean(body.contactProfession, 120),
-    contactEmail: clean(body.contactEmail, 160).toLowerCase(),
-    contactPhone: clean(body.contactPhone, 60),
   };
 }
 
@@ -91,20 +107,9 @@ export function validateWizard(input: JobWizardInput): string | null {
     [input.scheduleType, "Arbeitszeit"],
     [input.country, "Land"],
     [input.city, "Stadt"],
-    [input.clientCompany, "Kundenunternehmen"],
-    [input.clientFirstName, "Vorname des Kundenkontakts"],
-    [input.clientLastName, "Nachname des Kundenkontakts"],
-    [input.clientProfession, "Funktion des Kundenkontakts"],
-    [input.clientEmail, "E-Mail des Kundenkontakts"],
-    [input.clientPhone, "Telefon des Kundenkontakts"],
     [input.description, "Stellenbeschreibung"],
     [input.mission, "Aufgaben"],
     [input.profile, "Profil"],
-    [input.contactFirstName, "Vorname des Ansprechpartners"],
-    [input.contactLastName, "Nachname des Ansprechpartners"],
-    [input.contactProfession, "Funktion des Ansprechpartners"],
-    [input.contactEmail, "E-Mail des Ansprechpartners"],
-    [input.contactPhone, "Telefon des Ansprechpartners"],
   ];
   const missing = required.filter(([value]) => !value).map(([, label]) => label);
   if (missing.length) return `Bitte füllen Sie alle Pflichtfelder aus: ${missing.join(", ")}.`;
@@ -119,9 +124,6 @@ export function validateWizard(input: JobWizardInput): string | null {
   }
   if (input.remote && !input.remoteScope) {
     return "Bitte geben Sie den Umfang der Remote-Arbeit an.";
-  }
-  if (!EMAIL_RE.test(input.clientEmail) || !EMAIL_RE.test(input.contactEmail)) {
-    return "Bitte geben Sie gültige E-Mail-Adressen an.";
   }
   return null;
 }
