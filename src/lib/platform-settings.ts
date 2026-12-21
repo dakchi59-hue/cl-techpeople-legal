@@ -1,6 +1,6 @@
 import { aiProviderPreset, normalizeAiProvider, resolveAiBaseUrl } from "@/lib/ai-providers";
 import { sql } from "@/lib/db";
-import { decryptSecret, encryptSecret } from "@/lib/secret-box";
+import { decryptSecret, encryptSecret, storedSecretReadable, storedSecretUnreadable } from "@/lib/secret-box";
 
 export const BUILTIN_SERVICES = ["meta", "apollo", "ai_text", "images", "videos"] as const;
 export type BuiltinService = (typeof BUILTIN_SERVICES)[number];
@@ -71,6 +71,7 @@ export type PublicPlatform = {
   label: string;
   config: Record<string, string | number | boolean>;
   secretSet: Record<string, boolean>;
+  secretUnreadable: Record<string, boolean>;
   saved: boolean;
 };
 
@@ -80,6 +81,7 @@ export type CustomPlatformPublic = {
   baseUrl: string;
   notes: string;
   apiKeySet: boolean;
+  apiKeyUnreadable: boolean;
 };
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -124,14 +126,18 @@ export async function getPublicPlatform(service: BuiltinService): Promise<Public
     }
   }
   const secretSet: Record<string, boolean> = {};
+  const secretUnreadable: Record<string, boolean> = {};
   for (const field of SECRET_FIELDS[service]) {
-    secretSet[field] = Boolean(row?.secrets[field]);
+    const stored = row?.secrets[field] ?? "";
+    secretSet[field] = storedSecretReadable(stored);
+    secretUnreadable[field] = storedSecretUnreadable(stored);
   }
   return {
     service,
     label: serviceLabel(service),
     config,
     secretSet,
+    secretUnreadable,
     saved: Boolean(row),
   };
 }
@@ -156,7 +162,8 @@ export async function listPublicPlatforms(): Promise<{
       label: row.label,
       baseUrl: row.base_url,
       notes: row.notes,
-      apiKeySet: Boolean(row.api_key_encrypted),
+      apiKeySet: storedSecretReadable(row.api_key_encrypted),
+      apiKeyUnreadable: storedSecretUnreadable(row.api_key_encrypted),
     })),
   };
 }
@@ -187,7 +194,13 @@ export async function savePlatform(
   const secrets = { ...(existing?.secrets ?? {}) };
   for (const field of SECRET_FIELDS[service]) {
     const incoming = typeof input[field] === "string" ? input[field].trim() : "";
-    if (incoming) secrets[field] = encryptSecret(incoming);
+    if (incoming) {
+      secrets[field] = encryptSecret(incoming);
+      continue;
+    }
+    if (storedSecretUnreadable(secrets[field] ?? "")) {
+      throw new Error("Ein gespeicherter Schlüssel kann nicht gelesen werden. Bitte geben Sie den Schlüssel erneut ein.");
+    }
   }
   await sql(
     `insert into platform_configs (service, config, secrets, updated_at)
@@ -283,9 +296,11 @@ export async function saveCustomPlatform(input: {
     "select api_key_encrypted from custom_platforms where id = $1",
     [id],
   );
-  const encrypted = input.apiKey.trim()
-    ? encryptSecret(input.apiKey.trim())
-    : existing[0]?.api_key_encrypted ?? "";
+  const previous = existing[0]?.api_key_encrypted ?? "";
+  if (!input.apiKey.trim() && storedSecretUnreadable(previous)) {
+    throw new Error("Ein gespeicherter Schlüssel kann nicht gelesen werden. Bitte geben Sie den Schlüssel erneut ein.");
+  }
+  const encrypted = input.apiKey.trim() ? encryptSecret(input.apiKey.trim()) : previous;
   await sql(
     `insert into custom_platforms (id, label, base_url, notes, api_key_encrypted, updated_at)
      values ($1,$2,$3,$4,$5, now())
@@ -293,7 +308,14 @@ export async function saveCustomPlatform(input: {
        notes = excluded.notes, api_key_encrypted = excluded.api_key_encrypted, updated_at = now()`,
     [id, label, input.baseUrl.trim().slice(0, 300), input.notes.trim().slice(0, 1000), encrypted],
   );
-  return { id, label, baseUrl: input.baseUrl.trim(), notes: input.notes.trim(), apiKeySet: Boolean(encrypted) };
+  return {
+    id,
+    label,
+    baseUrl: input.baseUrl.trim(),
+    notes: input.notes.trim(),
+    apiKeySet: storedSecretReadable(encrypted),
+    apiKeyUnreadable: storedSecretUnreadable(encrypted),
+  };
 }
 
 export async function deleteCustomPlatform(id: string): Promise<void> {

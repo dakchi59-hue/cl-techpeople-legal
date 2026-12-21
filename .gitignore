@@ -42,3 +42,6 @@ next-env.d.ts
 
 # local PGlite database
 .pglite/
+
+# local fallback when SESSION_SECRET is unset
+.session-secret

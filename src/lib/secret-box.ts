@@ -29,3 +29,11 @@ export function decryptSecret(stored: string): string {
     return "";
   }
 }
+
+export function storedSecretReadable(stored: string): boolean {
+  return Boolean(stored) && Boolean(decryptSecret(stored));
+}
+
+export function storedSecretUnreadable(stored: string): boolean {
+  return Boolean(stored) && !decryptSecret(stored);
+}

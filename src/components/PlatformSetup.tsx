@@ -8,6 +8,7 @@ type PublicPlatform = {
   label: string;
   config: Record<string, string | number | boolean>;
   secretSet: Record<string, boolean>;
+  secretUnreadable?: Record<string, boolean>;
   saved: boolean;
 };
 
@@ -17,6 +18,7 @@ type CustomPlatform = {
   baseUrl: string;
   notes: string;
   apiKeySet: boolean;
+  apiKeyUnreadable?: boolean;
 };
 
 const FIELDS: Record<string, { key: string; label: string; secret?: boolean; type?: string }[]> = {
@@ -152,6 +154,11 @@ export function PlatformSetup() {
       {current && tab !== "custom" ? (
         <form className="apply-form" onSubmit={saveBuiltin}>
           <p className="apply-form__hint">Geheimnisse werden gespeichert, aber nicht wieder vollständig angezeigt. Ein leeres Feld behält den aktuellen Wert.</p>
+          {Object.values(current.secretUnreadable ?? {}).some(Boolean) ? (
+            <p className="apply-form__error">
+              Ein gespeicherter Schlüssel kann nicht gelesen werden. Bitte geben Sie den Schlüssel erneut ein.
+            </p>
+          ) : null}
           {(FIELDS[current.service] ?? []).map((field) => (
             <label key={field.key}>
               {field.label}
@@ -173,7 +180,13 @@ export function PlatformSetup() {
                 <input
                   type="password"
                   value={secrets[field.key] ?? ""}
-                  placeholder={current.secretSet[field.key] ? "Gespeichert" : ""}
+                  placeholder={
+                    current.secretUnreadable?.[field.key]
+                      ? "Erneut eingeben"
+                      : current.secretSet[field.key]
+                        ? "Gespeichert"
+                        : ""
+                  }
                   autoComplete="new-password"
                   onChange={(e) => setSecrets({ ...secrets, [field.key]: e.target.value })}
                 />
@@ -268,7 +281,12 @@ export function PlatformSetup() {
           <ul>
             {custom.map((item) => (
               <li key={item.id}>
-                {item.label} {item.apiKeySet ? "(Schlüssel gespeichert)" : ""}
+                {item.label}{" "}
+                {item.apiKeyUnreadable
+                  ? "(Schlüssel erneut eingeben)"
+                  : item.apiKeySet
+                    ? "(Schlüssel gespeichert)"
+                    : ""}
                 <button
                   className="btn btn--ghost btn--small"
                   type="button"

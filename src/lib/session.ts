@@ -1,7 +1,11 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { cookies } from "next/headers";
 import { BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD_HASH } from "@/lib/admin-account";
 import { sql } from "@/lib/db";
+
+const LOCAL_SESSION_SECRET_FILE = path.join(process.cwd(), ".session-secret");
 
 export const SESSION_COOKIE = "cl_session";
 
@@ -12,15 +16,58 @@ export type SessionUser = {
   confirmed: boolean;
 };
 
+function readFileExists(): boolean {
+  try {
+    readFileSync(LOCAL_SESSION_SECRET_FILE);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw error;
+  }
+}
+
+function readLocalSessionSecret(): string {
+  try {
+    return readFileSync(LOCAL_SESSION_SECRET_FILE, "utf8").trim();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return "";
+    throw error;
+  }
+}
+
+function loadOrCreateLocalSessionSecret(): string {
+  const cache = globalThis as unknown as { clSessionSecret?: string };
+  if (cache.clSessionSecret) return cache.clSessionSecret;
+  const existing = readLocalSessionSecret();
+  if (existing) {
+    cache.clSessionSecret = existing;
+    return existing;
+  }
+  const created = randomBytes(32).toString("hex");
+  try {
+    writeFileSync(LOCAL_SESSION_SECRET_FILE, `${created}\n`, {
+      encoding: "utf8",
+      mode: 0o600,
+      flag: existing === "" && readFileExists() ? "w" : "wx",
+    });
+    cache.clSessionSecret = created;
+    return created;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    const raced = readLocalSessionSecret();
+    if (!raced) throw new Error("Local session secret file is empty");
+    cache.clSessionSecret = raced;
+    return raced;
+  }
+}
+
 export function sessionSecret(): string {
   const secret = process.env.SESSION_SECRET?.trim() ?? "";
   if (secret) return secret;
   if ((process.env.CURSOR_APP_ID?.trim() ?? "") !== "") {
     throw new Error("SESSION_SECRET is not set");
   }
-  const cache = globalThis as unknown as { clSessionSecret?: string };
-  cache.clSessionSecret ??= randomBytes(32).toString("hex");
-  return cache.clSessionSecret;
+  return loadOrCreateLocalSessionSecret();
 }
 
 function sign(value: string): string {
