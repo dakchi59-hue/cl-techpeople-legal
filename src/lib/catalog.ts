@@ -6,6 +6,8 @@ export type Training = {
   title: string;
   summary: string;
   body: string;
+  place: string;
+  event_date: string;
   sort_order: number;
 };
 
@@ -67,15 +69,32 @@ export async function ensureTrainingSeed(): Promise<void> {
 export async function listTrainings(): Promise<Training[]> {
   await ensureTrainingSeed();
   return sql<Training>(
-    "select id, slug, title, summary, body, sort_order from trainings order by sort_order, id",
+    "select id, slug, title, summary, body, place, event_date, sort_order from trainings order by sort_order, id",
   );
 }
 
 export async function getTraining(slug: string): Promise<Training | undefined> {
   await ensureTrainingSeed();
   const rows = await sql<Training>(
-    "select id, slug, title, summary, body, sort_order from trainings where slug = $1",
+    "select id, slug, title, summary, body, place, event_date, sort_order from trainings where slug = $1",
     [slug],
+  );
+  return rows[0];
+}
+
+export async function getTrainingById(id: number): Promise<Training | undefined> {
+  await ensureTrainingSeed();
+  const rows = await sql<Training>(
+    "select id, slug, title, summary, body, place, event_date, sort_order from trainings where id = $1",
+    [id],
+  );
+  return rows[0];
+}
+
+export async function getProductById(id: number): Promise<Product | undefined> {
+  const rows = await sql<Product>(
+    "select id, slug, title, summary, body from products where id = $1",
+    [id],
   );
   return rows[0];
 }

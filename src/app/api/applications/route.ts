@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getJobAd } from "@/lib/jobs-db";
-import { loadProfile, profileReadyForApply } from "@/lib/profile";
+import { hasCurriculumVitae, loadProfile } from "@/lib/profile";
 import { getSessionUser } from "@/lib/session";
 import { sql } from "@/lib/db";
 import { isSameOriginRequest } from "@/lib/origin";
@@ -57,9 +57,11 @@ export async function POST(request: Request) {
   }
 
   const bundle = await loadProfile(user.id, user.email);
-  const missing = profileReadyForApply(bundle.profile);
-  if (missing) {
-    return NextResponse.json({ error: missing }, { status: 400 });
+  if (!hasCurriculumVitae(bundle)) {
+    return NextResponse.json(
+      { error: "Bitte laden Sie zuerst einen Lebenslauf in Ihrem Profil hoch." },
+      { status: 400 },
+    );
   }
 
   const rows = await sql<{ id: string }>(

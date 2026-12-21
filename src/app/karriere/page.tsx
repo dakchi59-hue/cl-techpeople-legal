@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { ApplicationForm } from "@/components/ApplicationForm";
 import { EditableText } from "@/components/EditableText";
+import { JobListAdminActions } from "@/components/JobListAdminActions";
+import { isOwner } from "@/lib/admin";
 import { listJobAds } from "@/lib/jobs-db";
-import { loadProfile } from "@/lib/profile";
-import { getSessionUser } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Karriere",
@@ -13,11 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function KarrierePage() {
-  const [jobs, user] = await Promise.all([listJobAds(), getSessionUser()]);
-  const profile = user?.confirmed ? await loadProfile(user.id, user.email) : null;
-  const profileSummary = profile
-    ? `Bewerbung mit Profil: ${[profile.profile.firstName, profile.profile.lastName].filter(Boolean).join(" ") || user?.email}`
-    : "";
+  const [jobs, owner] = await Promise.all([listJobAds(), isOwner()]);
 
   return (
     <>
@@ -36,41 +30,21 @@ export default async function KarrierePage() {
         ) : (
           <div className="jobs">
             {jobs.map((job) => (
-              <Link key={job.id} href={`/karriere?stelle=${job.id}#bewerben`} className="job">
-                <div className="job__meta">
-                  {job.focus ? <span>{job.focus}</span> : null}
-                  {job.location ? <span>{job.location}</span> : null}
-                  {job.employment_type ? <span>{job.employment_type}</span> : null}
-                </div>
-                <h3>{job.title}</h3>
-                <p>{job.summary}</p>
-              </Link>
+              <article key={job.id} className="job">
+                <Link href={`/karriere/${job.id}`}>
+                  <div className="job__meta">
+                    {job.focus ? <span>{job.focus}</span> : null}
+                    {job.location ? <span>{job.location}</span> : null}
+                    {job.employment_type ? <span>{job.employment_type}</span> : null}
+                  </div>
+                  <h3>{job.title}</h3>
+                  <p>{job.summary}</p>
+                </Link>
+                {owner ? <JobListAdminActions id={job.id} /> : null}
+              </article>
             ))}
           </div>
         )}
-
-        <div id="bewerben" className="apply-shell">
-          <h2>Bewerbung</h2>
-          {!user ? (
-            <p>
-              Zum Bewerben benötigen Sie ein bestätigtes Konto.{" "}
-              <Link href="/registrieren">Registrieren</Link> oder{" "}
-              <Link href="/anmelden">anmelden</Link>.
-            </p>
-          ) : !user.confirmed ? (
-            <p>Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse. Bis dahin können Sie sich nicht bewerben.</p>
-          ) : (
-            <>
-              <p>
-                Die Bewerbung verwendet Ihr Profil. Bitte prüfen Sie Ihre Angaben unter{" "}
-                <Link href="/profil">Mein Profil</Link>.
-              </p>
-              <Suspense fallback={<p>Formular wird geladen…</p>}>
-                <ApplicationForm jobs={jobs} profileSummary={profileSummary} />
-              </Suspense>
-            </>
-          )}
-        </div>
       </section>
     </>
   );

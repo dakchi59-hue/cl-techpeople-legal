@@ -21,6 +21,9 @@ export default async function TrainingDetailPage({ params }: PageProps) {
         <p className="section__eyebrow">Schulungen</p>
         <h1>{training.title}</h1>
         <p>{training.summary}</p>
+        {training.place || training.event_date ? (
+          <p>{[training.place, training.event_date].filter(Boolean).join(" · ")}</p>
+        ) : null}
       </header>
       <section className="section" style={{ paddingTop: "1rem" }}>
         <div className="about-panel">

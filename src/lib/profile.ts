@@ -181,6 +181,10 @@ export async function loadProfile(userId: number, email: string): Promise<Profil
   };
 }
 
+export function hasCurriculumVitae(bundle: ProfileBundle): boolean {
+  return bundle.documents.some((doc) => doc.kind === "cv");
+}
+
 export function profileReadyForApply(profile: Profile): string | null {
   const required: [string, string][] = [
     [profile.profession, "Beruf"],

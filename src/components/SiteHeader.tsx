@@ -6,10 +6,23 @@ import { useState } from "react";
 import { useOwnerMode } from "@/components/OwnerMode";
 import { navItems } from "@/lib/nav";
 
+const adminNav = {
+  href: "/verwaltung",
+  label: "Verwaltung",
+  children: [
+    { href: "/verwaltung/stellenanzeige", label: "Neue Stellenanzeige" },
+    { href: "/verwaltung/admins/neu", label: "Neuer Admin anlegen" },
+    { href: "/verwaltung/schulungen", label: "Schulungen" },
+    { href: "/verwaltung/produkte", label: "Produkte" },
+  ],
+};
+
 export function SiteHeader({
   signedIn,
+  isAdmin,
 }: {
   signedIn: boolean;
+  isAdmin: boolean;
 }) {
   const pathname = usePathname();
   const { content } = useOwnerMode();
@@ -97,6 +110,35 @@ export function SiteHeader({
               </div>
             );
           })}
+          {isAdmin ? (
+            <div className={`nav-item has-sub`}>
+              <div className="nav-item__row">
+                <Link
+                  href={adminNav.href}
+                  className={pathname === adminNav.href || pathname.startsWith(`${adminNav.href}/`) ? "is-active" : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  {adminNav.label}
+                </Link>
+                <button
+                  type="button"
+                  className="nav-sub-toggle"
+                  aria-expanded={openSubs.includes(adminNav.href)}
+                  onClick={() => toggleSub(adminNav.href)}
+                >
+                  <span className="sr-only">Untermenü {adminNav.label}</span>
+                  ▾
+                </button>
+              </div>
+              <div className={`nav-sub ${openSubs.includes(adminNav.href) ? "is-open" : ""}`}>
+                {adminNav.children.map((child) => (
+                  <Link key={child.href} href={child.href} onClick={() => setOpen(false)}>
+                    {child.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : null}
           {signedIn ? (
             <Link href="/profil" onClick={() => setOpen(false)}>
               Mein Profil

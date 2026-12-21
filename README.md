@@ -18,8 +18,13 @@ npm run dev
 - `/anmelden` Anmeldung
 - `/profil` Bewerberprofil
 - `/karriere` Stellenanzeigen und Bewerbung
-- `/verwaltung` Administration
-- `/verwaltung/mail` E-Mail-Einstellungen, nur für Admins
+- `/verwaltung` Administration, nur für Admins
+- `/verwaltung/stellenanzeige` neue Stellenanzeige
+- `/verwaltung/admins/neu` neuen Admin anlegen
+- `/verwaltung/schulungen` Schulungen anlegen und verwalten
+- `/verwaltung/produkte` Produkte anlegen und verwalten
+- `/verwaltung/mail` E-Mail-Einstellungen
+- `/karriere/[id]` Stellendetails und Bewerbung
 
 ## Konten und Administration
 

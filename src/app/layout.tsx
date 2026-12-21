@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <OwnerModeProvider owner={owner} content={content}>
-          <SiteHeader signedIn={Boolean(user)} />
+          <SiteHeader signedIn={Boolean(user)} isAdmin={owner} />
           <OwnerBar />
           <main className="flex-1">{children}</main>
           <SiteFooter />

@@ -39,11 +39,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         setConfirmUrl(data.confirmUrl ?? null);
         return;
       }
-      if (!data.confirmed) {
-        setNotice("Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse. Bis dahin können Sie sich nicht bewerben.");
-        return;
-      }
-      window.location.href = data.role === "admin" ? "/verwaltung" : "/profil";
+      window.location.href = "/";
     } catch {
       setError("Netzwerkfehler. Bitte versuchen Sie es erneut.");
     } finally {

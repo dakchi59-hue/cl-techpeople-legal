@@ -26,15 +26,17 @@ export async function PUT(request: Request, context: RouteContext) {
   const title = clean(body.title, 200);
   const summary = clean(body.summary, 500);
   const text = clean(body.body, 8000);
+  const place = clean(body.place, 160);
+  const eventDate = clean(body.eventDate, 40);
   const slug = await uniqueSlug("trainings", clean(body.slug, 80) || title, numericId);
   if (!title || !summary || !slug) {
     return NextResponse.json({ error: "Ungültige Angaben." }, { status: 400 });
   }
   await sql(
     `update trainings
-     set slug = $1, title = $2, summary = $3, body = $4, updated_at = now()
-     where id = $5`,
-    [slug, title, summary, text, numericId],
+     set slug = $1, title = $2, summary = $3, body = $4, place = $5, event_date = $6, updated_at = now()
+     where id = $7`,
+    [slug, title, summary, text, place, eventDate, numericId],
   );
   return NextResponse.json({ ok: true });
 }
