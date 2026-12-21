@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Datenschutz",
   description:
-    "Datenschutzerklärung von CL Technology zu Website und Bewerbungsprozessen.",
+    "Datenschutzerklärung von CL Technology GmbH zu Website und Bewerbungsprozessen.",
 };
 
 export default function DatenschutzPage() {
@@ -12,7 +12,7 @@ export default function DatenschutzPage() {
       <p className="section__eyebrow">Rechtliches</p>
       <h1>Datenschutzerklärung</h1>
       <p>
-        CL Technology verarbeitet personenbezogene Daten im Rahmen dieser Website
+        CL Technology GmbH verarbeitet personenbezogene Daten im Rahmen dieser Website
         und insbesondere im Bewerbungsprozess. Bewerbungsdaten (Name, Kontakt,
         Motivationsschreiben und optionale Angaben) werden ausschließlich zur
         Bearbeitung Ihrer Bewerbung gespeichert und nicht an Dritte verkauft.

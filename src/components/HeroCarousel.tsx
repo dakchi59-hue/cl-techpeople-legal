@@ -24,7 +24,7 @@ export function HeroCarousel() {
     <section
       className="hero"
       aria-roledescription="Karussell"
-      aria-label="Schwerpunkte von CL Technology"
+      aria-label="Schwerpunkte von CL Technology GmbH"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -46,7 +46,7 @@ export function HeroCarousel() {
       </div>
 
       <div className="hero__content">
-        <p className="hero__brand">CL Technology</p>
+        <p className="hero__brand">CL Technology GmbH</p>
         <h1 className="hero__headline">{active.headline}</h1>
         <p className="hero__support">{active.support}</p>
         <div className="hero__actions">

@@ -267,10 +267,10 @@ img {
 .hero__brand {
   margin: 0 0 0.85rem;
   font-family: var(--font-display);
-  font-size: clamp(2.4rem, 7vw, 4.4rem);
+  font-size: clamp(2rem, 6.2vw, 3.6rem);
   font-weight: 750;
   letter-spacing: -0.045em;
-  line-height: 0.95;
+  line-height: 0.98;
   color: var(--ink);
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
 }
@@ -561,7 +561,7 @@ img {
 
 .section__lead {
   margin: 0;
-  max-width: 38rem;
+  max-width: 46rem;
   color: var(--muted);
   font-size: 1.05rem;
 }
@@ -616,10 +616,41 @@ img {
 }
 
 .about-panel p {
-  margin: 0;
+  margin: 0 0 1rem;
   max-width: 46rem;
   color: var(--ink-soft);
   font-size: 1.08rem;
+}
+
+.about-panel p:last-of-type {
+  margin-bottom: 1.25rem;
+}
+
+.value-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+  max-width: 28rem;
+}
+
+.value-list li {
+  color: var(--ink);
+  font-weight: 600;
+  padding-left: 1.1rem;
+  position: relative;
+}
+
+.value-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--teal);
 }
 
 .cta-band {

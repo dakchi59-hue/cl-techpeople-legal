@@ -5,9 +5,9 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="site-footer__inner">
         <div>
-          <p className="site-footer__brand">CL Technology</p>
+          <p className="site-footer__brand">CL Technology GmbH</p>
           <p className="site-footer__tag">
-            Softwareentwicklung · Testing · IT-Lösungen
+            Softwarequalität · Agile Transformation · Entwicklung von IT-Lösungen
           </p>
         </div>
         <div className="site-footer__links">
@@ -17,7 +17,7 @@ export function SiteFooter() {
         </div>
       </div>
       <p className="site-footer__copy">
-        © 2026 CL Technology. Alle Rechte vorbehalten.
+        © 2026 CL Technology GmbH. Alle Rechte vorbehalten.
       </p>
     </footer>
   );

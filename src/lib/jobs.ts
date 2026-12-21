@@ -3,52 +3,55 @@ export type Job = {
   title: string;
   location: string;
   type: string;
-  focus: "Softwareentwicklung" | "Testing" | "IT-Lösungen";
+  focus:
+    | "Softwarequalität"
+    | "Agile Transformation"
+    | "Entwicklung von IT-Lösungen";
   summary: string;
   requirements: string[];
 };
 
 export const jobs: Job[] = [
   {
-    id: "senior-fullstack",
-    title: "Senior Fullstack Entwickler:in",
+    id: "softwareentwicklung",
+    title: "Softwareentwickler:in – individuelle IT-Lösungen",
     location: "Deutschland · Hybrid",
     type: "Vollzeit",
-    focus: "Softwareentwicklung",
+    focus: "Entwicklung von IT-Lösungen",
     summary:
-      "Sie gestalten moderne Web- und Unternehmensanwendungen – von Architektur bis Auslieferung.",
+      "Sie konzipieren und entwickeln maßgeschneiderte Software sowie moderne Web- und mobile Anwendungen.",
     requirements: [
-      "Mehrjährige Erfahrung mit TypeScript und modernen Frontend-Frameworks",
-      "Sicherer Umgang mit APIs, Datenbanken und CI/CD",
-      "Qualitätsbewusstsein und klare Kommunikation auf Deutsch",
+      "Erfahrung in der Entwicklung individueller Softwarelösungen",
+      "Kenntnisse in Webentwicklung oder App-Entwicklung",
+      "Klare Kommunikation auf Deutsch",
     ],
   },
   {
-    id: "qa-engineer",
-    title: "QA Engineer / Testautomatisierung",
+    id: "softwaretesting",
+    title: "Softwaretester:in / Qualitätssicherung",
     location: "Deutschland · Remote möglich",
     type: "Vollzeit",
-    focus: "Testing",
+    focus: "Softwarequalität",
     summary:
-      "Sie sichern Produktqualität mit durchdachter Teststrategie und automatisierten Prüfungen.",
+      "Sie planen, führen und optimieren Testprozesse zur Sicherung zuverlässiger Software.",
     requirements: [
-      "Erfahrung mit Testautomatisierung (z. B. Playwright, Cypress oder vergleichbar)",
-      "Kenntnisse in API- und Integrationstests",
-      "Strukturierte Dokumentation und Bug-Reporting",
+      "Erfahrung im Softwaretesting und in der Qualitätssicherung",
+      "Strukturierte Dokumentation von Testprozessen",
+      "Interesse an Schulungen zu Grundlagen und Best Practices im Testing",
     ],
   },
   {
-    id: "it-consultant",
-    title: "IT-Consultant / Lösungsarchitekt:in",
+    id: "agile-transformation",
+    title: "Agile Coach / Scrum-Trainer:in",
     location: "Deutschland · Vor Ort & Remote",
     type: "Vollzeit",
-    focus: "IT-Lösungen",
+    focus: "Agile Transformation",
     summary:
-      "Sie beraten Kunden, analysieren Anforderungen und übersetzen sie in belastbare IT-Lösungen.",
+      "Sie begleiten Teams bei der agilen Transformation, der Einführung agiler Arbeitsmodelle und bei Scrum-Schulungen.",
     requirements: [
-      "Erfahrung in IT-Beratung oder Lösungsarchitektur",
-      "Verständnis für Cloud-, Integrations- und Sicherheitsaspekte",
-      "Kundenorientierte Kommunikation und Projektverantwortung",
+      "Erfahrung mit agilen Methoden, Prozessen und Scrum",
+      "Fähigkeit, Wissen verständlich und praxisnah zu vermitteln",
+      "Erfahrung in der Begleitung von Teams bei der Umstellung auf agile Arbeitsweisen",
     ],
   },
 ];

@@ -7,7 +7,7 @@ import { jobs } from "@/lib/jobs";
 export const metadata: Metadata = {
   title: "Karriere",
   description:
-    "Offene Stellen bei CL Technology und Online-Bewerbung für Softwareentwicklung, Testing und IT-Lösungen.",
+    "Offene Stellen bei CL Technology GmbH und Online-Bewerbung in Softwarequalität, agiler Transformation und Entwicklung von IT-Lösungen.",
 };
 
 export default function KarrierePage() {
@@ -15,7 +15,7 @@ export default function KarrierePage() {
     <>
       <header className="page-hero">
         <p className="section__eyebrow">Karriere</p>
-        <h1>Werden Sie Teil von CL Technology</h1>
+        <h1>Werden Sie Teil von CL Technology GmbH</h1>
         <p>
           Registrieren und bewerben Sie sich auf offene Positionen. Wir prüfen
           jede Bewerbung persönlich und speichern Ihre Angaben sicher für den

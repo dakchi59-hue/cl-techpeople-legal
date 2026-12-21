@@ -18,11 +18,12 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "CL Technology — Softwareentwicklung, Testing, IT-Lösungen",
-    template: "%s · CL Technology",
+    default:
+      "CL Technology GmbH — Softwarequalität, agile Transformation, IT-Lösungen",
+    template: "%s · CL Technology GmbH",
   },
   description:
-    "CL Technology: Softwareentwicklung, Testing und IT-Lösungen für den deutschen Markt. Karriere und Bewerbung online.",
+    "CL Technology GmbH unterstützt Unternehmen bei Softwarequalität, individueller Entwicklung von IT-Lösungen und agiler Transformation. Karriere und Bewerbung online.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

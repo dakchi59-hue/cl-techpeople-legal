@@ -232,7 +232,7 @@ export function ApplicationForm() {
           required
           rows={7}
           minLength={40}
-          placeholder="Erzählen Sie uns, warum Sie zu CL Technology passen und was Sie mitbringen."
+          placeholder="Erzählen Sie uns, warum Sie zu CL Technology GmbH passen und was Sie mitbringen."
           value={form.coverLetter}
           onChange={(e) => update("coverLetter", e.target.value)}
         />

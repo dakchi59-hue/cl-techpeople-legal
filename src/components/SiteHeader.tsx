@@ -21,7 +21,7 @@ export function SiteHeader() {
           <span className="brand-mark__sigil" aria-hidden="true">
             CL
           </span>
-          <span className="brand-mark__name">CL Technology</span>
+          <span className="brand-mark__name">CL Technology GmbH</span>
         </Link>
 
         <button

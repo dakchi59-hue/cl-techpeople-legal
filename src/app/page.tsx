@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { HeroCarousel } from "@/components/HeroCarousel";
-import { focusAreas } from "@/lib/focus-areas";
+import { companyValues, services } from "@/lib/services";
 
 export default function HomePage() {
   return (
@@ -9,21 +9,24 @@ export default function HomePage() {
 
       <section id="leistungen" className="section">
         <p className="section__eyebrow">Leistungen</p>
-        <h2 className="section__title">Drei Schwerpunkte. Ein Anspruch.</h2>
+        <h2 className="section__title">
+          Praxisorientierte Dienstleistungen auf Basis von 24 Jahren Berufserfahrung
+        </h2>
         <p className="section__lead">
-          CL Technology begleitet Unternehmen entlang der gesamten digitalen
-          Wertschöpfung — mit klarer Technik, messbarer Qualität und Lösungen,
-          die im Alltag bestehen.
+          CL Technology GmbH unterstützt Unternehmen bei der Verbesserung ihrer
+          Softwarequalität, der Entwicklung individueller IT-Lösungen sowie bei
+          der erfolgreichen Transformation von klassischen zu agilen
+          Arbeitsweisen.
         </p>
         <div className="focus-list">
-          {focusAreas.map((area, index) => (
-            <article key={area.id} className="focus-row">
+          {services.map((service, index) => (
+            <article key={service.title} className="focus-row">
               <div className="focus-row__index">
                 {String(index + 1).padStart(2, "0")}
               </div>
               <div>
-                <h3>{area.title}</h3>
-                <p>{area.support}</p>
+                <h3>{service.title}</h3>
+                <p>{service.description}</p>
               </div>
             </article>
           ))}
@@ -32,23 +35,43 @@ export default function HomePage() {
 
       <section id="unternehmen" className="section" style={{ paddingTop: 0 }}>
         <p className="section__eyebrow">Unternehmen</p>
-        <h2 className="section__title">Verlässliche IT für den deutschen Markt</h2>
+        <h2 className="section__title">CL Technology GmbH</h2>
         <div className="about-panel">
           <p>
-            Als CL Technology verbinden wir Engineering, Qualitätssicherung und
-            Beratung. Wir arbeiten ergebnisorientiert, sprechen klar und liefern
-            Systeme, die Teams langfristig tragen — nicht nur Demos für den
-            Moment.
+            Schwerpunkt: Softwarequalität, agile Transformation und Entwicklung
+            von IT-Lösungen.
           </p>
+          <p>
+            Auf Grundlage von 24 Jahren Berufserfahrung bieten wir
+            praxisorientierte Dienstleistungen in den genannten Bereichen an. Wir
+            verbinden langjährige praktische Erfahrung, fundiertes technisches
+            Know-how und agile Methodenkompetenz.
+          </p>
+          <p>
+            Unser Ziel ist es, Unternehmen bei der Entwicklung leistungsfähiger
+            IT-Lösungen zu unterstützen, die Softwarequalität nachhaltig zu
+            verbessern und agile Arbeitsweisen erfolgreich in der Organisation
+            zu verankern.
+          </p>
+          <p>
+            Dabei legen wir besonderen Wert auf individuelle Beratung,
+            praxisnahe Umsetzung, verständliche Wissensvermittlung und
+            nachhaltige Lösungen.
+          </p>
+          <ul className="value-list">
+            {companyValues.map((value) => (
+              <li key={value}>{value}</li>
+            ))}
+          </ul>
         </div>
       </section>
 
       <section className="cta-band" aria-label="Karriere">
         <div>
-          <h2>Mit uns bauen. Mit uns testen. Mit uns lösen.</h2>
+          <h2>Werden Sie Teil von CL Technology GmbH</h2>
           <p>
-            Offene Positionen in Softwareentwicklung, Testing und IT-Lösungen —
-            bewerben Sie sich direkt online.
+            Offene Positionen in Softwarequalität, agiler Transformation und der
+            Entwicklung von IT-Lösungen — bewerben Sie sich direkt online.
           </p>
         </div>
         <Link href="/karriere#bewerben" className="btn">

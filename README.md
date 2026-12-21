@@ -1,6 +1,6 @@
-# CL Technology
+# CL Technology GmbH
 
-Marketing-Website für **CL Technology** (Softwareentwicklung · Testing · IT-Lösungen).
+Marketing-Website für **CL Technology GmbH** (Softwarequalität · Agile Transformation · Entwicklung von IT-Lösungen).
 
 ## Stack
 

@@ -8,27 +8,27 @@ export type FocusArea = {
 
 export const focusAreas: FocusArea[] = [
   {
-    id: "software",
-    title: "Softwareentwicklung",
-    headline: "Software, die Unternehmen voranbringt",
+    id: "qualitaet",
+    title: "Softwarequalität",
+    headline: "Zuverlässige Software durch gezielte Qualitätssicherung",
     support:
-      "Wir entwickeln robuste Anwendungen – von der Idee bis zum produktiven Betrieb.",
-    visual: "software",
-  },
-  {
-    id: "testing",
-    title: "Testing",
-    headline: "Qualität, die man messen kann",
-    support:
-      "Wir sichern Releases mit klaren Teststrategien und belastbarer Automatisierung.",
+      "Wir planen, führen und optimieren Testprozesse, damit Software zuverlässig und qualitativ hochwertig bleibt.",
     visual: "testing",
   },
   {
-    id: "solutions",
-    title: "IT-Lösungen",
-    headline: "Technik, die zum Geschäft passt",
+    id: "agil",
+    title: "Agile Transformation",
+    headline: "Von klassischen zu agilen Arbeitsweisen",
     support:
-      "Wir verbinden Systeme, Prozesse und Menschen zu nachhaltigen IT-Lösungen.",
+      "Wir begleiten Unternehmen und Teams bei der Umstellung auf agile Methoden, Prozesse und Strukturen.",
     visual: "solutions",
+  },
+  {
+    id: "loesungen",
+    title: "Entwicklung von IT-Lösungen",
+    headline: "Individuelle Software für Ihre Anforderungen",
+    support:
+      "Wir konzipieren und entwickeln maßgeschneiderte IT-Lösungen für unterschiedliche geschäftliche Anforderungen.",
+    visual: "software",
   },
 ];
