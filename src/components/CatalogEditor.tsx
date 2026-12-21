@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 
 export type CatalogItem = {
   id: number;
@@ -21,6 +21,8 @@ export function CatalogEditor({ kind, items }: CatalogEditorProps) {
   const [summary, setSummary] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const creatingRef = useRef(false);
   const endpoint = kind === "trainings" ? "/api/trainings" : "/api/products";
   const noun = kind === "trainings" ? "Schulung" : "Produkt";
 
@@ -32,21 +34,29 @@ export function CatalogEditor({ kind, items }: CatalogEditorProps) {
 
   async function onCreate(event: FormEvent) {
     event.preventDefault();
+    if (creatingRef.current) return;
+    creatingRef.current = true;
+    setCreating(true);
     setError(null);
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, summary, body }),
-    });
-    const data = (await response.json().catch(() => ({}))) as { error?: string };
-    if (!response.ok) {
-      setError(data.error || "Anlegen fehlgeschlagen.");
-      return;
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, summary, body }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setError(data.error || "Anlegen fehlgeschlagen.");
+        return;
+      }
+      setTitle("");
+      setSummary("");
+      setBody("");
+      await refresh();
+    } finally {
+      creatingRef.current = false;
+      setCreating(false);
     }
-    setTitle("");
-    setSummary("");
-    setBody("");
-    await refresh();
   }
 
   async function onSave(item: CatalogItem) {
@@ -90,8 +100,8 @@ export function CatalogEditor({ kind, items }: CatalogEditorProps) {
           Beschreibung
           <textarea value={body} rows={4} onChange={(e) => setBody(e.target.value)} />
         </label>
-        <button type="submit" className="btn">
-          {noun} hinzufügen
+        <button type="submit" className="btn" disabled={creating}>
+          {creating ? "Wird angelegt…" : `${noun} hinzufügen`}
         </button>
       </form>
 
