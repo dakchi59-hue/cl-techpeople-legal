@@ -62,7 +62,7 @@ export function SocialAdsPanel({ jobId }: { jobId: number }) {
 
   async function post(action: string, extra: Record<string, unknown> = {}) {
     setError(null);
-    setNotice(action === "local-images" ? "Fotografische Motive werden erzeugt. Das kann einen Moment dauern." : null);
+    setNotice(action === "local-images" ? "Die Bilder werden neu erzeugt. Das kann einen Moment dauern." : null);
     setBusy(true);
     try {
       const response = await fetch(`/api/jobs/${jobId}/ads`, {
@@ -158,7 +158,7 @@ export function SocialAdsPanel({ jobId }: { jobId: number }) {
         <label>Zusätzlicher Hinweis<input value={draft.hint} onChange={(e) => setDraft({ ...draft, hint: e.target.value })} /></label>
         <div className="hero__actions">
           <button className="btn" type="button" disabled={busy} onClick={() => void post("generate")}>Social-Texte erzeugen</button>
-          <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => void post("local-images")}>Motive erzeugen</button>
+          <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => void post("local-images")}>Bilder neu erzeugen</button>
         </div>
         {imageHint ? <p className="apply-form__hint">{imageHint}</p> : null}
         <h2>Meta für Facebook und Instagram</h2>
@@ -183,6 +183,13 @@ export function SocialAdsPanel({ jobId }: { jobId: number }) {
       </form>
       <section className="ad-previews-block" aria-labelledby="ad-previews-title">
         <h2 id="ad-previews-title">Vorschau der erzeugten Bilder</h2>
+        <div className="hero__actions">
+          <button className="btn" type="button" disabled={busy} onClick={() => void post("local-images")}>
+            Bilder neu erzeugen
+          </button>
+        </div>
+        {error ? <p className="apply-form__error">{error}</p> : null}
+        {notice ? <p className="apply-form__success">{notice}</p> : null}
         {media.some((item) => item.kind === "image") ? (
           <div className="ad-previews">
             {media
@@ -198,7 +205,7 @@ export function SocialAdsPanel({ jobId }: { jobId: number }) {
               ))}
           </div>
         ) : (
-          <p className="apply-form__hint">Noch keine Bilder vorhanden. Erzeugen Sie die Motive, damit die Vorschau erscheint.</p>
+          <p className="apply-form__hint">Noch keine Bilder vorhanden. Erzeugen Sie die Bilder neu, damit die Vorschau erscheint.</p>
         )}
         {media.some((item) => item.kind === "video") ? (
           <ul>

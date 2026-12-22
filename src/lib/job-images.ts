@@ -119,19 +119,19 @@ function fallbackPlans(job: JobAd): MotifPlan[] {
   const scene = jobScene(job);
   return [
     {
-      search: `${scene.english} portrait`,
+      search: `${scene.english} office portrait`,
       prompt: scenePrompt(job, "Waist-up portrait of one person doing this work."),
       headline: `${role} (m/w/d)`,
       subline: place || "CL Technology GmbH",
     },
     {
-      search: `${scene.english} colleagues working`,
+      search: `${scene.english} office colleagues`,
       prompt: scenePrompt(job, "Medium shot of two colleagues doing this work together."),
       headline: task || `${role} im Team`,
       subline: city ? `${city} · Zusammenarbeit im Team` : "Zusammenarbeit im Team",
     },
     {
-      search: `${scene.english} workplace`,
+      search: `${scene.english} office workplace`,
       prompt: scenePrompt(job, "Wider environmental portrait with the real workplace visible."),
       headline: city ? `Jetzt in ${city} bewerben` : "Jetzt bewerben",
       subline: "CL Technology GmbH",
@@ -396,9 +396,12 @@ async function findStockPhoto(
       ...new Set([
         ...plans.map((item) => item.search),
         plan.search,
-        `${jobWords.slice(0, 4).join(" ")} person working`,
+        `${jobWords.slice(0, 3).join(" ")} office laptop`,
+        "office worker computer portrait",
+        "woman working laptop office",
+        "colleagues working office",
       ]),
-    ].slice(0, 5);
+    ].slice(0, 6);
     const seen = new Set<string>();
     const addHits = (hits: StockPhoto[]) => {
       for (const hit of hits) {
@@ -413,7 +416,7 @@ async function findStockPhoto(
       if (portraits >= 6) break;
     }
     if (pool.filter((item) => item.height >= item.width).length < 3) {
-      for (const query of queries.slice(0, 3)) {
+      for (const query of queries.slice(0, 4)) {
         addHits(await searchOpenverse(query, jobWords, careJob, false));
       }
     }
