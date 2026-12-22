@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { safeApplicationReturn } from "@/lib/apply-return";
 import { sql } from "@/lib/db";
 import { isLocalDev, sendMail, siteOrigin, smtpConfigured } from "@/lib/mail";
 import { resolveMailSettings } from "@/lib/mail-settings";
@@ -7,6 +8,7 @@ export async function issueConfirmation(
   request: Request,
   userId: number,
   email: string,
+  weiter?: string,
 ): Promise<{ mailSent: boolean; confirmUrl?: string; notice: string }> {
   const token = randomBytes(24).toString("hex");
   await sql(
@@ -14,7 +16,10 @@ export async function issueConfirmation(
      values ($1, $2, 'confirm', now() + interval '2 days')`,
     [token, userId],
   );
-  const confirmUrl = `${siteOrigin(request)}/bestaetigen?token=${token}`;
+  const next = safeApplicationReturn(weiter);
+  const confirmUrl = `${siteOrigin(request)}/bestaetigen?token=${token}${
+    next ? `&weiter=${encodeURIComponent(next)}` : ""
+  }`;
 
   if (await smtpConfigured()) {
     const settings = await resolveMailSettings();

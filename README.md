@@ -28,7 +28,8 @@ npm run dev
 - `/verwaltung/schulungen` Schulungen anlegen und verwalten
 - `/verwaltung/produkte` Produkte anlegen und verwalten
 - `/verwaltung/mail` E-Mail-Einstellungen
-- `/karriere/[id]` Stellendetails und Bewerbung
+- `/karriere/[id]` Stellendetails und Schaltfläche Jetzt bewerben
+- `/karriere/[id]/bewerben` Bewerbungsformular
 
 ## Konten und Administration
 

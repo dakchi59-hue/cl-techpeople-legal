@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
+import { safeApplicationReturn } from "@/lib/apply-return";
 import type { ProfileBundle } from "@/lib/profile";
+import { hasCurriculumVitae, profileReadyForApply } from "@/lib/profile-ready";
 
 const PANELS = [
   ["basic", "Mein Profil"],
@@ -27,7 +30,8 @@ const LEVELS = [
   "Gut",
 ];
 
-export function ProfileEditor() {
+export function ProfileEditor({ returnTo = "" }: { returnTo?: string }) {
+  const weiter = safeApplicationReturn(returnTo);
   const [panel, setPanel] = useState<(typeof PANELS)[number][0]>("basic");
   const [data, setData] = useState<ProfileBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +86,9 @@ export function ProfileEditor() {
 
   if (!data) return <p>Profil wird geladen…</p>;
   const p = data.profile;
+  const missingProfile = profileReadyForApply(p);
+  const missingCv = !hasCurriculumVitae(data);
+  const canContinue = Boolean(weiter) && !missingProfile && !missingCv;
 
   return (
     <div className="profile-layout">
@@ -98,6 +105,26 @@ export function ProfileEditor() {
         ))}
       </nav>
       <div className="profile-panel">
+        {weiter ? (
+          <div className="apply-form">
+            <p className="apply-form__hint">
+              {canContinue
+                ? "Profil und Lebenslauf sind vollständig. Sie können die Bewerbung fortsetzen."
+                : "Für die Bewerbung brauchen Sie ein vollständiges Profil und einen hochgeladenen Lebenslauf."}
+            </p>
+            {missingProfile ? <p className="apply-form__error">{missingProfile}</p> : null}
+            {missingCv ? (
+              <p className="apply-form__error">Bitte laden Sie zuerst einen Lebenslauf hoch.</p>
+            ) : null}
+            {canContinue ? (
+              <p>
+                <Link href={weiter} className="btn">
+                  Weiter zur Bewerbung
+                </Link>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         {error ? <p className="apply-form__error">{error}</p> : null}
         {notice ? <p className="apply-form__success">{notice}</p> : null}
         {!notice && p.cvParseNote ? <p className="apply-form__hint">{p.cvParseNote}</p> : null}

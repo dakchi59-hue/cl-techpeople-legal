@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { ApplicationForm } from "@/components/ApplicationForm";
+import { ApplyStartButton } from "@/components/ApplyStartButton";
 import { JobAdminPanel } from "@/components/JobAdminPanel";
 import { isOwner } from "@/lib/admin";
 import { getJobAd } from "@/lib/jobs-db";
-import { hasCurriculumVitae, loadProfile } from "@/lib/profile";
 import { getSessionUser } from "@/lib/session";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -27,12 +25,6 @@ export default async function JobDetailPage({ params }: PageProps) {
     isOwner(),
   ]);
   if (!job) notFound();
-
-  const profile = user?.confirmed ? await loadProfile(user.id, user.email) : null;
-  const hasCv = profile ? hasCurriculumVitae(profile) : false;
-  const profileSummary = profile
-    ? `Bewerbung mit Profil: ${[profile.profile.firstName, profile.profile.lastName].filter(Boolean).join(" ") || user?.email}`
-    : "";
 
   return (
     <>
@@ -74,28 +66,13 @@ export default async function JobDetailPage({ params }: PageProps) {
 
         {owner ? <JobAdminPanel job={job} /> : null}
 
-        <div id="bewerben" className="apply-shell">
-          <h2>Bewerbung</h2>
-          {!user ? (
-            <p>
-              Zum Bewerben müssen Sie angemeldet sein.{" "}
-              <Link href="/anmelden" className="btn">
-                Zur Anmeldung
-              </Link>
-            </p>
-          ) : !user.confirmed ? (
-            <p>Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse. Bis dahin können Sie sich nicht bewerben.</p>
-          ) : !hasCv ? (
-            <p>
-              Bitte laden Sie zuerst einen Lebenslauf in Ihrem Profil hoch.{" "}
-              <Link href="/profil">Mein Profil</Link>
-            </p>
-          ) : (
-            <Suspense fallback={<p>Formular wird geladen…</p>}>
-              <ApplicationForm jobs={[job]} profileSummary={profileSummary} />
-            </Suspense>
-          )}
-        </div>
+        {!owner ? (
+          <div id="bewerben" className="apply-shell">
+            <h2>Bewerbung</h2>
+            <p>Bewerben Sie sich auf diese Stelle. Nach dem Klick prüfen wir, ob Sie angemeldet sind.</p>
+            <ApplyStartButton jobId={jobId} signedIn={Boolean(user)} />
+          </div>
+        ) : null}
         <p>
           <Link href="/karriere">Zurück zu den Stellenanzeigen</Link>
         </p>

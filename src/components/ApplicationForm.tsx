@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 export type ApplyJob = {
   id: number;
@@ -13,26 +12,22 @@ export type ApplyJob = {
 };
 
 export function ApplicationForm({
-  jobs,
-  profileSummary,
+  job,
+  profileName,
+  cvTitle,
+  cvFilename,
 }: {
-  jobs: ApplyJob[];
-  profileSummary: string;
+  job: ApplyJob;
+  profileName: string;
+  cvTitle: string;
+  cvFilename: string;
 }) {
-  const searchParams = useSearchParams();
-  const stelle = searchParams.get("stelle");
-  const initial = jobs.find((job) => String(job.id) === stelle)?.id ?? jobs[0]?.id ?? 0;
-  const [positionId, setPositionId] = useState(String(initial || ""));
+  const [applyWith, setApplyWith] = useState<"cv" | "profile">("cv");
   const [coverLetter, setCoverLetter] = useState("");
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successId, setSuccessId] = useState<string | null>(null);
-
-  const selectedJob = useMemo(
-    () => jobs.find((job) => String(job.id) === positionId),
-    [jobs, positionId],
-  );
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,7 +37,12 @@ export function ApplicationForm({
       const response = await fetch("/api/applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ positionId, coverLetter, privacyAccepted }),
+        body: JSON.stringify({
+          positionId: job.id,
+          coverLetter,
+          privacyAccepted,
+          applyWith,
+        }),
       });
       const data = (await response.json()) as { error?: string; id?: string };
       if (!response.ok) {
@@ -58,15 +58,14 @@ export function ApplicationForm({
     }
   }
 
-  if (!jobs.length) {
-    return <p>Derzeit sind keine Stellenanzeigen veröffentlicht.</p>;
-  }
-
   if (successId) {
     return (
       <div className="apply-success" role="status">
         <h3>Bewerbung eingegangen</h3>
-        <p>Vielen Dank. Wir haben Ihre Bewerbung mit Ihrem Profil gespeichert.</p>
+        <p>
+          Vielen Dank. Wir haben Ihre Bewerbung mit{" "}
+          {applyWith === "cv" ? "Ihrem hochgeladenen Lebenslauf" : "Ihrem CL Technology Profil"} gespeichert.
+        </p>
         <p className="apply-success__ref">Referenz: {successId}</p>
       </div>
     );
@@ -74,24 +73,40 @@ export function ApplicationForm({
 
   return (
     <form className="apply-form" onSubmit={onSubmit}>
-      <p className="apply-form__hint">{profileSummary}</p>
-      <label>
-        Position *
-        <select value={positionId} onChange={(e) => setPositionId(e.target.value)} required>
-          {jobs.map((job) => (
-            <option key={job.id} value={job.id}>
-              {job.title}
-            </option>
-          ))}
-        </select>
-      </label>
-      {selectedJob ? (
+      <p className="apply-form__hint">
+        {[job.focus, job.location, job.employment_type].filter(Boolean).join(" · ")}
+      </p>
+      <fieldset className="apply-form">
+        <legend>Bewerbungsunterlage</legend>
         <p className="apply-form__hint">
-          {[selectedJob.focus, selectedJob.location, selectedJob.employment_type].filter(Boolean).join(" · ")}
+          Bewerben Sie sich mit einem Anschreiben und entweder mit Ihrem hochgeladenen Lebenslauf oder mit Ihrem CL Technology Profil.
         </p>
-      ) : null}
+        <label className="apply-form__check">
+          <input
+            type="radio"
+            name="applyWith"
+            value="cv"
+            checked={applyWith === "cv"}
+            onChange={() => setApplyWith("cv")}
+          />
+          <span>
+            Hochgeladener Lebenslauf: {cvTitle}
+            {cvFilename ? ` (${cvFilename})` : ""}
+          </span>
+        </label>
+        <label className="apply-form__check">
+          <input
+            type="radio"
+            name="applyWith"
+            value="profile"
+            checked={applyWith === "profile"}
+            onChange={() => setApplyWith("profile")}
+          />
+          <span>CL Technology Profil: {profileName}</span>
+        </label>
+      </fieldset>
       <label>
-        Motivationsschreiben *
+        Anschreiben *
         <textarea
           required
           rows={7}

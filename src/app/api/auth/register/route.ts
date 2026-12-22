@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 403 });
   }
   await ensureBootstrapAdmin();
-  const body = (await request.json()) as { email?: string; password?: string };
+  const body = (await request.json()) as { email?: string; password?: string; weiter?: string };
   const email = body.email?.trim().toLowerCase() ?? "";
   const password = body.password ?? "";
   if (!EMAIL_RE.test(email)) {
@@ -33,6 +33,6 @@ export async function POST(request: Request) {
   );
   const userId = Number(rows[0]?.id);
   await ensureProfile(userId);
-  const mail = await issueConfirmation(request, userId, email);
+  const mail = await issueConfirmation(request, userId, email, body.weiter);
   return NextResponse.json({ ok: true, ...mail });
 }
