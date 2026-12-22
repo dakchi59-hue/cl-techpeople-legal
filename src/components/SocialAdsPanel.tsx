@@ -217,7 +217,11 @@ export function SocialAdsPanel({ jobId }: { jobId: number }) {
           </ul>
         ) : null}
       </section>
-      <p><Link href={`/verwaltung/stellenanzeige/${jobId}/screening`}>Weiter zum Screening</Link></p>
+      <p>
+        <Link className="btn" href={`/verwaltung/stellenanzeige/${jobId}/screening`}>
+          Weiter zum Screening
+        </Link>
+      </p>
     </div>
   );
 }
