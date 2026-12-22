@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { AI_PROVIDERS, aiProviderPreset } from "@/lib/ai-providers";
 import { IMAGE_PROVIDERS, imageProviderPreset } from "@/lib/image-providers";
 
@@ -84,6 +84,8 @@ export function PlatformSetup() {
   const [customForm, setCustomForm] = useState({ label: "", baseUrl: "", notes: "", apiKey: "" });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [lookupNote, setLookupNote] = useState<string | null>(null);
+  const lookupSeq = useRef(0);
 
   async function reload() {
     const response = await fetch("/api/admin/platforms");
@@ -101,6 +103,51 @@ export function PlatformSetup() {
   }, []);
 
   const current = builtin.find((item) => item.service === tab);
+
+  async function lookupProvider(service: "ai_text" | "images", provider: string, typedKey: string) {
+    const seq = ++lookupSeq.current;
+    setLookupNote("Anbieterdaten werden geladen.");
+    try {
+      const response = await fetch("/api/admin/platforms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ service, provider, apiKey: typedKey }),
+      });
+      const data = (await response.json()) as { baseUrl?: string; model?: string; message?: string; error?: string };
+      if (seq !== lookupSeq.current) return;
+      if (!response.ok) {
+        setLookupNote(data.error || "Die aktuellen Anbieterdaten konnten nicht geladen werden. Basis-URL und Modell bleiben auf den Standardwerten.");
+        return;
+      }
+      setBuiltin((items) =>
+        items.map((item) => {
+          if (item.service !== service) return item;
+          if (service === "images") {
+            return {
+              ...item,
+              config: {
+                ...item.config,
+                image_base_url: data.baseUrl || String(item.config.image_base_url || ""),
+                image_model: data.model || String(item.config.image_model || ""),
+              },
+            };
+          }
+          return {
+            ...item,
+            config: {
+              ...item.config,
+              base_url: data.baseUrl || String(item.config.base_url || ""),
+              model: data.model || String(item.config.model || ""),
+            },
+          };
+        }),
+      );
+      setLookupNote(data.message || null);
+    } catch {
+      if (seq !== lookupSeq.current) return;
+      setLookupNote("Die aktuellen Anbieterdaten konnten nicht geladen werden. Basis-URL und Modell bleiben auf den Standardwerten.");
+    }
+  }
 
   async function saveBuiltin(event: FormEvent) {
     event.preventDefault();
@@ -144,7 +191,7 @@ export function PlatformSetup() {
     <div>
       <div className="hero__actions">
         {builtin.map((item) => (
-          <button key={item.service} className={tab === item.service ? "btn" : "btn btn--ghost"} type="button" onClick={() => setTab(item.service)}>
+          <button key={item.service} className={tab === item.service ? "btn" : "btn btn--ghost"} type="button" onClick={() => { setTab(item.service); setLookupNote(null); }}>
             {item.label}
           </button>
         ))}
@@ -202,6 +249,7 @@ export function PlatformSetup() {
                   onChange={(e) => {
                     const provider = e.target.value;
                     const preset = imageProviderPreset(provider);
+                    setLookupNote(null);
                     setBuiltin((items) =>
                       items.map((item) =>
                         item.service === current.service
@@ -218,6 +266,9 @@ export function PlatformSetup() {
                           : item,
                       ),
                     );
+                    if (provider === "openai" || provider === "gemini") {
+                      void lookupProvider("images", provider, secrets.image_api_key ?? "");
+                    }
                   }}
                 >
                   {Object.values(IMAGE_PROVIDERS).map((provider) => (
@@ -237,6 +288,7 @@ export function PlatformSetup() {
                   onChange={(e) => {
                     const provider = e.target.value;
                     const preset = aiProviderPreset(provider);
+                    setLookupNote(null);
                     setBuiltin((items) =>
                       items.map((item) =>
                         item.service === current.service
@@ -253,6 +305,9 @@ export function PlatformSetup() {
                           : item,
                       ),
                     );
+                    if (provider === "openai" || provider === "groq") {
+                      void lookupProvider("ai_text", provider, secrets.api_key ?? "");
+                    }
                   }}
                 >
                   {Object.values(AI_PROVIDERS).map((provider) => (
@@ -305,6 +360,7 @@ export function PlatformSetup() {
               )}
             </label>
           ))}
+          {lookupNote ? <p className="apply-form__hint">{lookupNote}</p> : null}
           {error ? <p className="apply-form__error">{error}</p> : null}
           {notice ? <p className="apply-form__success">{notice}</p> : null}
           <button className="btn" type="submit">Speichern</button>

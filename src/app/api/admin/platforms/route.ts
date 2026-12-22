@@ -9,6 +9,7 @@ import {
   type BuiltinService,
 } from "@/lib/platform-settings";
 import { isSameOriginRequest } from "@/lib/origin";
+import { lookupProviderSetup } from "@/lib/provider-lookup";
 
 export async function GET() {
   if (!(await isOwner())) {
@@ -52,4 +53,25 @@ export async function PUT(request: Request) {
     );
   }
   return NextResponse.json({ error: "Unbekannte Aktion." }, { status: 400 });
+}
+
+export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 403 });
+  }
+  if (!(await isOwner())) {
+    return NextResponse.json({ error: "Nicht berechtigt." }, { status: 401 });
+  }
+  const body = (await request.json()) as Record<string, unknown>;
+  const service = body.service === "images" || body.service === "ai_text" ? body.service : null;
+  const provider = typeof body.provider === "string" ? body.provider : "";
+  if (!service || !provider) {
+    return NextResponse.json({ error: "Anbieter fehlt." }, { status: 400 });
+  }
+  const result = await lookupProviderSetup({
+    service,
+    provider,
+    typedKey: typeof body.apiKey === "string" ? body.apiKey : "",
+  });
+  return NextResponse.json(result);
 }
