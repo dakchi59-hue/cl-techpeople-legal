@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { AI_PROVIDERS, aiProviderPreset } from "@/lib/ai-providers";
+import { IMAGE_PROVIDERS, imageProviderPreset } from "@/lib/image-providers";
 
 type PublicPlatform = {
   service: string;
@@ -159,6 +160,11 @@ export function PlatformSetup() {
               Ein gespeicherter Schlüssel kann nicht gelesen werden. Bitte geben Sie den Schlüssel erneut ein.
             </p>
           ) : null}
+          {current.service === "images" ? (
+            <p className="apply-form__hint">
+              Ohne Bild-API-Schlüssel sucht die Seite echte Fotos. Mit Schlüssel verwendet die Bilderzeugung Bildanbieter, Basis-URL, Modell und Bild-API-Schlüssel. Für OpenAI oder Gemini / Nano Banana wählen Sie den Anbieter und speichern den Schlüssel. Für einen anderen Bilddienst tragen Sie zusätzlich Basis-URL und Modell ein. Der Schlüssel wird nur hier gespeichert.
+            </p>
+          ) : null}
           {(FIELDS[current.service] ?? []).map((field) => (
             <label key={field.key}>
               {field.label}
@@ -190,6 +196,41 @@ export function PlatformSetup() {
                   autoComplete="new-password"
                   onChange={(e) => setSecrets({ ...secrets, [field.key]: e.target.value })}
                 />
+              ) : current.service === "images" && field.key === "image_provider" ? (
+                <select
+                  value={String(current.config[field.key] ?? "auto")}
+                  onChange={(e) => {
+                    const provider = e.target.value;
+                    const preset = imageProviderPreset(provider);
+                    setBuiltin((items) =>
+                      items.map((item) =>
+                        item.service === current.service
+                          ? {
+                              ...item,
+                              config: {
+                                ...item.config,
+                                image_provider: provider,
+                                ...(preset && provider !== "auto" && provider !== "generic"
+                                  ? { image_base_url: preset.baseUrl, image_model: preset.model }
+                                  : {}),
+                              },
+                            }
+                          : item,
+                      ),
+                    );
+                  }}
+                >
+                  {Object.values(IMAGE_PROVIDERS).map((provider) => (
+                    <option key={provider.id} value={provider.id}>
+                      {provider.label}
+                    </option>
+                  ))}
+                  {!imageProviderPreset(String(current.config.image_provider ?? "")) ? (
+                    <option value={String(current.config.image_provider ?? "")}>
+                      {String(current.config.image_provider ?? "")}
+                    </option>
+                  ) : null}
+                </select>
               ) : current.service === "ai_text" && field.key === "provider" ? (
                 <select
                   value={String(current.config[field.key] ?? "openai")}

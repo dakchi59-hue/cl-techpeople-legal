@@ -1,4 +1,5 @@
 import { aiProviderPreset, normalizeAiProvider, resolveAiBaseUrl } from "@/lib/ai-providers";
+import { imageProviderPreset, normalizeImageProvider } from "@/lib/image-providers";
 import { sql } from "@/lib/db";
 import { decryptSecret, encryptSecret, storedSecretReadable, storedSecretUnreadable } from "@/lib/secret-box";
 
@@ -190,6 +191,15 @@ export async function savePlatform(
     config.provider = provider;
     const preset = aiProviderPreset(provider);
     if (preset && !String(config.model || "").trim()) config.model = preset.model;
+  }
+  if (service === "images") {
+    const provider = normalizeImageProvider(String(config.image_provider || "auto")) || "auto";
+    config.image_provider = provider;
+    const preset = imageProviderPreset(provider);
+    if (preset && provider !== "auto" && provider !== "generic") {
+      if (!String(config.image_base_url || "").trim()) config.image_base_url = preset.baseUrl;
+      if (!String(config.image_model || "").trim()) config.image_model = preset.model;
+    }
   }
   const secrets = { ...(existing?.secrets ?? {}) };
   for (const field of SECRET_FIELDS[service]) {

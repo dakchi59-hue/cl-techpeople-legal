@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import { redactAiSecrets } from "@/lib/ai-providers";
+import { imageProviderPreset, resolveImageProvider, type ImageProviderId } from "@/lib/image-providers";
 import type { JobAd } from "@/lib/jobs-db";
 import { readConfig, readSecret, resolveAiTextConfig } from "@/lib/platform-settings";
 
@@ -68,6 +69,46 @@ function wrapLine(value: string, max: number): string[] {
   return lines.slice(0, 3);
 }
 
+const ROLE_SEARCH: { pattern: RegExp; english: string; words: string[] }[] = [
+  { pattern: /tester|softwaretest|\bqa\b|qualitätssicher/i, english: "software tester testing computer", words: ["software", "tester", "testing", "computer", "laptop", "office"] },
+  { pattern: /entwickl|developer|programmier|software/i, english: "software developer laptop office", words: ["developer", "software", "computer", "laptop", "office", "programming"] },
+  { pattern: /pflege|nurse|kranken/i, english: "nurse caregiver hospital", words: ["nurse", "care", "hospital", "medical", "caregiver"] },
+  { pattern: /lager|warehouse|logistik/i, english: "warehouse worker packing", words: ["warehouse", "worker", "packing", "logistics"] },
+  { pattern: /verkauf|retail|kasse|einzelhandel/i, english: "shop assistant retail store", words: ["shop", "retail", "store", "assistant", "cashier"] },
+  { pattern: /koch|küche|cook|chef/i, english: "cook chef kitchen", words: ["cook", "chef", "kitchen", "cooking"] },
+  { pattern: /fahrer|driver|lkw/i, english: "professional driver vehicle", words: ["driver", "vehicle", "driving"] },
+  { pattern: /elektr|handwerk|installateur|mechanic/i, english: "technician workshop tools", words: ["technician", "workshop", "tools", "repair"] },
+];
+
+function jobBlob(job: JobAd): string {
+  return [job.title, job.description, job.mission, job.summary, job.focus].filter(Boolean).join(" ");
+}
+
+function jobScene(job: JobAd): { english: string; words: string[]; care: boolean } {
+  const blob = jobBlob(job);
+  const matched = ROLE_SEARCH.find((item) => item.pattern.test(blob));
+  const titleWords = roleTitle(job.title)
+    .toLowerCase()
+    .split(/[^a-z0-9äöüß]+/i)
+    .filter((word) => word.length > 3 && !/^\d+$/.test(word));
+  const words = [...new Set([...(matched?.words ?? []), ...titleWords, "person", "working"])].slice(0, 12);
+  return {
+    english: matched?.english || `${titleWords.slice(0, 4).join(" ") || "professional"} person working`,
+    words,
+    care: Boolean(matched?.words.includes("nurse")),
+  };
+}
+
+function scenePrompt(job: JobAd, angle: string): string {
+  const role = roleTitle(job.title);
+  const city = clean(job.city || job.location, 40);
+  const task = clean(job.mission || job.description || job.summary, 280);
+  return clean(
+    `Ultra realistic documentary photograph of real adult people working as ${role}${city ? ` in ${city}` : ""}. ${angle} The scene must match this job: ${task || role}. Real workplace, natural light, faces visible, no text, no letters, no logo, no watermark.`,
+    700,
+  );
+}
+
 function fallbackPlans(job: JobAd): MotifPlan[] {
   const role = roleTitle(job.title);
   const city = clean(job.city || job.location, 40);
@@ -75,22 +116,23 @@ function fallbackPlans(job: JobAd): MotifPlan[] {
   const schedule = clean(job.employment_type, 40);
   const place = [city, contract, schedule].filter(Boolean).join(" · ");
   const task = clean(job.mission || job.description || job.summary, 90);
+  const scene = jobScene(job);
   return [
     {
-      search: "office worker computer portrait",
-      prompt: `Ultra realistic documentary photograph of one adult ${role} working at a computer in a real workplace${city ? ` in ${city}` : ""}. Waist-up, natural light, real person, no text, no letters, no logo, no watermark.`,
+      search: `${scene.english} portrait`,
+      prompt: scenePrompt(job, "Waist-up portrait of one person doing this work."),
       headline: `${role} (m/w/d)`,
       subline: place || "CL Technology GmbH",
     },
     {
-      search: "colleagues office meeting people",
-      prompt: `Ultra realistic documentary photograph of two adult colleagues collaborating as ${role} in a real office. Medium workplace shot, natural light, no text, no logo, no watermark.`,
+      search: `${scene.english} colleagues working`,
+      prompt: scenePrompt(job, "Medium shot of two colleagues doing this work together."),
       headline: task || `${role} im Team`,
       subline: city ? `${city} · Zusammenarbeit im Team` : "Zusammenarbeit im Team",
     },
     {
-      search: "woman working laptop portrait",
-      prompt: `Ultra realistic documentary photograph of an adult ${role} at work with the wider workplace visible${city ? `, urban office atmosphere associated with ${city}` : ""}. Environmental portrait, natural light, no text, no logo, no watermark.`,
+      search: `${scene.english} workplace`,
+      prompt: scenePrompt(job, "Wider environmental portrait with the real workplace visible."),
       headline: city ? `Jetzt in ${city} bewerben` : "Jetzt bewerben",
       subline: "CL Technology GmbH",
     },
@@ -119,7 +161,7 @@ async function planMotifs(job: JobAd): Promise<MotifPlan[]> {
           {
             role: "system",
             content:
-              "Plane genau drei unterschiedliche vertikale Recruiting-Motive. Antworte als JSON mit motifs: [{search, prompt, headline, subline}]. search ist eine kurze englische Openverse-Suche nach echten Fotos von Menschen bei der Arbeit. prompt ist ein englischer Fotobrief ohne Text, Logo oder Wasserzeichen. headline und subline sind Deutsch. Die headline enthält (m/w/d), wenn sie die Stelle nennt.",
+              "Plane genau drei unterschiedliche vertikale Recruiting-Motive zu genau dieser Stellenanzeige. Antworte als JSON mit motifs: [{search, prompt, headline, subline}]. search ist eine kurze englische Openverse-Suche nach echten Fotos von Menschen bei genau dieser Arbeit. prompt ist ein englischer Fotobrief: echte Menschen in einer echten Szene, passend zu Stellentitel und Beschreibung, ohne Text, Logo oder Wasserzeichen. headline und subline sind Deutsch. Die headline enthält (m/w/d), wenn sie die Stelle nennt.",
           },
           {
             role: "user",
@@ -130,6 +172,7 @@ async function planMotifs(job: JobAd): Promise<MotifPlan[]> {
               schedule: job.employment_type,
               description: clean(job.description, 400),
               mission: clean(job.mission, 400),
+              summary: clean(job.summary, 240),
             }),
           },
         ],
@@ -170,38 +213,44 @@ function tagNames(item: { tags?: { name?: string }[] }): string[] {
   return (item.tags ?? []).map((tag) => String(tag.name || "").toLowerCase());
 }
 
-function stockScore(item: {
-  title?: string;
-  tags?: { name?: string }[];
-  width?: number;
-  height?: number;
-  category?: string;
-}): number {
+function stockScore(
+  item: {
+    title?: string;
+    tags?: { name?: string }[];
+    width?: number;
+    height?: number;
+    category?: string;
+  },
+  jobWords: string[],
+  careJob: boolean,
+): number {
   const tags = tagNames(item);
   const rawTitle = String(item.title || "");
   const title = rawTitle.toLowerCase();
   const haystack = `${title} ${tags.join(" ")}`;
   if (item.category && item.category !== "photograph") return -1;
   if (Math.max(item.width || 0, item.height || 0) < 640) return -1;
-  if (
-    /\b(text|logo|watermark|sign|poster|navy|dental|military|uniform|flag|crypto|cryptocurrency|blockchain|bitcoin|veteran|minister|secretary|nurse|hospital|medical|microscope|tights|breakfast|toast|eating|meal|snack|lunch|stressed|stress|frustrated|frustration|headache|tired|sad|angry|anxiety|anxious|burnout|depressed|crying|upset|overwhelmed|worried)\b/.test(
-      haystack,
-    )
-  ) {
-    return -1;
-  }
-  const person = /\b(person|people|man|men|woman|women|adult|guy|female|male|team|colleague|colleagues|businessman|businesswoman|employee|portrait|face|girl|boy)\b/.test(
+  const blocked = careJob
+    ? /\b(text|logo|watermark|sign|poster|navy|military|uniform|flag|crypto|cryptocurrency|blockchain|bitcoin|veteran|minister|secretary|tights|breakfast|toast|eating|meal|snack|lunch|stressed|stress|frustrated|frustration|headache|tired|sad|angry|anxiety|anxious|burnout|depressed|crying|upset|overwhelmed|worried)\b/
+    : /\b(text|logo|watermark|sign|poster|navy|dental|military|uniform|flag|crypto|cryptocurrency|blockchain|bitcoin|veteran|minister|secretary|nurse|hospital|medical|microscope|tights|breakfast|toast|eating|meal|snack|lunch|stressed|stress|frustrated|frustration|headache|tired|sad|angry|anxiety|anxious|burnout|depressed|crying|upset|overwhelmed|worried)\b/;
+  if (blocked.test(haystack)) return -1;
+  const person = /\b(person|people|man|men|woman|women|adult|guy|female|male|team|colleague|colleagues|businessman|businesswoman|employee|portrait|face|girl|boy|nurse|worker)\b/.test(
     haystack,
   );
   if (!person) return -1;
   if (looksLikeNamedPerson(rawTitle)) return -1;
   if (/\b(close-up|closeup|close up|breakfast|brunch|croissant)\b/.test(haystack)) return -1;
   if (/\bhands\b/.test(haystack) && !/\b(face|portrait|smiling|smile)\b/.test(haystack)) return -1;
+  const jobHit = jobWords.some((word) => word.length > 3 && haystack.includes(word));
+  const sceneHit = /\b(office|desk|meeting|workplace|colleague|coworking|computer|laptop|hospital|kitchen|warehouse|shop|workshop|working)\b/.test(
+    haystack,
+  );
+  if (!jobHit && !sceneHit) return -1;
   let score = 4;
-  for (const word of ["office", "computer", "laptop", "desk", "meeting", "workplace", "working", "colleague"]) {
-    if (haystack.includes(word)) score += 2;
+  for (const word of ["office", "computer", "laptop", "desk", "meeting", "workplace", "working", "colleague", ...jobWords]) {
+    if (word && haystack.includes(word)) score += 2;
   }
-  if (!/\b(office|desk|meeting|workplace|colleague|coworking)\b/.test(haystack)) return -1;
+  if (jobHit) score += 8;
   if ((item.height || 0) >= (item.width || 0)) score += 8;
   if (Math.max(item.width || 0, item.height || 0) >= 1600) score += 3;
   if (/\b(portrait|face|adult|smiling|smile)\b/.test(haystack)) score += 4;
@@ -212,7 +261,7 @@ function stockScore(item: {
   return score;
 }
 
-async function searchOpenverse(query: string, tallOnly = false): Promise<StockPhoto[]> {
+async function searchOpenverse(query: string, jobWords: string[], careJob: boolean, tallOnly = false): Promise<StockPhoto[]> {
   const params = new URLSearchParams({
     q: query.slice(0, 180),
     license: "pdm,cc0,by",
@@ -244,7 +293,7 @@ async function searchOpenverse(query: string, tallOnly = false): Promise<StockPh
       }[];
     };
     return (data.results ?? [])
-      .map((item) => ({ item, score: stockScore(item) }))
+      .map((item) => ({ item, score: stockScore(item, jobWords, careJob) }))
       .filter((row) => row.score >= 0 && row.item.id && row.item.url)
       .sort((a, b) => b.score - a.score)
       .map((row) => ({
@@ -339,15 +388,15 @@ async function findStockPhoto(
   usedTitles: Set<string>,
   usedCreators: Set<string>,
   pool: StockPhoto[],
+  jobWords: string[],
+  careJob: boolean,
 ): Promise<{ bytes: Buffer; credit: string } | null> {
   if (pool.length === 0) {
     const queries = [
       ...new Set([
-        "woman working laptop office",
-        "business people workplace",
-        "colleagues working office",
         ...plans.map((item) => item.search),
-        "office worker computer portrait",
+        plan.search,
+        `${jobWords.slice(0, 4).join(" ")} person working`,
       ]),
     ].slice(0, 5);
     const seen = new Set<string>();
@@ -359,13 +408,13 @@ async function findStockPhoto(
       }
     };
     for (const query of queries) {
-      addHits(await searchOpenverse(query, true));
+      addHits(await searchOpenverse(query, jobWords, careJob, true));
       const portraits = pool.filter((item) => item.height >= item.width).length;
       if (portraits >= 6) break;
     }
     if (pool.filter((item) => item.height >= item.width).length < 3) {
       for (const query of queries.slice(0, 3)) {
-        addHits(await searchOpenverse(query, false));
+        addHits(await searchOpenverse(query, jobWords, careJob, false));
       }
     }
   }
@@ -433,7 +482,59 @@ async function fetchImage(
   }
 }
 
-async function generateOpenAi(prompt: string, apiKey: string, baseUrl: string, model: string, timeout: number): Promise<Buffer> {
+function imageBytesFromJson(raw: string): Buffer | null {
+  try {
+    const parsed = JSON.parse(raw) as {
+      data?: { b64_json?: string; url?: string }[];
+      candidates?: { content?: { parts?: { inlineData?: { data?: string }; inline_data?: { data?: string } }[] } }[];
+    };
+    const openAi = parsed.data?.[0];
+    if (openAi?.b64_json) {
+      const bytes = Buffer.from(openAi.b64_json, "base64");
+      if (sniffImage(bytes)) return bytes;
+    }
+    for (const part of parsed.candidates?.[0]?.content?.parts ?? []) {
+      const encoded = part.inlineData?.data || part.inline_data?.data;
+      if (!encoded) continue;
+      const bytes = Buffer.from(encoded, "base64");
+      if (sniffImage(bytes)) return bytes;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function openAiSize(model: string, savedSize: string): string {
+  if (model.includes("dall-e-3")) return "1024x1792";
+  return /^\d+x\d+$/.test(savedSize) ? savedSize : "1024x1536";
+}
+
+async function readGeneratedImage(raw: string, label: string): Promise<Buffer> {
+  const direct = imageBytesFromJson(raw);
+  if (direct) return direct;
+  try {
+    const parsed = JSON.parse(raw) as { data?: { url?: string }[] };
+    const url = parsed.data?.[0]?.url;
+    if (url) {
+      const downloaded = await downloadPhoto(url);
+      if (downloaded) return downloaded;
+    }
+  } catch {
+    // The provider body is turned into a German error below.
+  }
+  throw new Error(`${label} hat kein Foto geliefert.`);
+}
+
+async function generateOpenAi(
+  prompt: string,
+  apiKey: string,
+  baseUrl: string,
+  model: string,
+  size: string,
+  timeout: number,
+): Promise<Buffer> {
+  const chosen = model || "gpt-image-2.6-flare";
   const result = await fetchImage(
     `${baseUrl.replace(/\/$/, "")}/images/generations`,
     {
@@ -443,10 +544,10 @@ async function generateOpenAi(prompt: string, apiKey: string, baseUrl: string, m
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: model || "dall-e-3",
+        model: chosen,
         prompt,
-        size: "1024x1792",
-        quality: (model || "dall-e-3").includes("dall-e-3") ? "hd" : undefined,
+        size: openAiSize(chosen, size),
+        quality: chosen.includes("dall-e-3") ? "hd" : undefined,
         n: 1,
       }),
     },
@@ -459,17 +560,84 @@ async function generateOpenAi(prompt: string, apiKey: string, baseUrl: string, m
   if (result.status < 200 || result.status >= 300 || !result.bytes.length) {
     throw new Error(`OpenAI hat kein Foto geliefert (${result.status}).`);
   }
-  const parsed = JSON.parse(result.bytes.toString("utf8")) as { data?: { b64_json?: string; url?: string }[] };
-  const item = parsed.data?.[0];
-  if (item?.b64_json) {
-    const bytes = Buffer.from(item.b64_json, "base64");
-    if (sniffImage(bytes)) return bytes;
+  return readGeneratedImage(result.bytes.toString("utf8"), "OpenAI");
+}
+
+function geminiEndpoint(baseUrl: string, model: string): string {
+  const base = baseUrl.replace(/\/$/, "") || "https://generativelanguage.googleapis.com/v1beta";
+  const rooted = /\/v1beta$/i.test(base) || /\/v1$/i.test(base) ? base : `${base}/v1beta`;
+  const modelId = model.replace(/^models\//, "") || "gemini-nano-banana-3";
+  return `${rooted}/models/${encodeURIComponent(modelId)}:generateContent`;
+}
+
+async function generateGemini(prompt: string, apiKey: string, baseUrl: string, model: string, timeout: number): Promise<Buffer> {
+  const result = await fetchImage(
+    geminiEndpoint(baseUrl, model),
+    {
+      method: "POST",
+      headers: {
+        "x-goog-api-key": apiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseModalities: ["TEXT", "IMAGE"],
+          imageConfig: { aspectRatio: "9:16", imageSize: "1K" },
+        },
+      }),
+    },
+    timeout,
+    apiKey,
+  );
+  if (result.status === 401 || result.status === 403) {
+    throw new Error("Gemini hat die Bilderzeugung abgelehnt. Prüfen Sie den Bild-API-Schlüssel unter Verwaltung > Plattformen, Bereich Bilder.");
   }
-  if (item?.url) {
-    const downloaded = await downloadPhoto(item.url);
-    if (downloaded) return downloaded;
+  if (result.status < 200 || result.status >= 300 || !result.bytes.length) {
+    throw new Error(`Gemini hat kein Foto geliefert (${result.status}).`);
   }
-  throw new Error("OpenAI hat kein Foto geliefert.");
+  return readGeneratedImage(result.bytes.toString("utf8"), "Gemini");
+}
+
+async function generateGeneric(
+  prompt: string,
+  apiKey: string,
+  baseUrl: string,
+  model: string,
+  size: string,
+  timeout: number,
+): Promise<Buffer> {
+  if (!baseUrl.trim() || !model.trim()) {
+    throw new Error("Für einen anderen Bilddienst tragen Sie Basis-URL und Modell unter Verwaltung > Plattformen, Bereich Bilder, ein.");
+  }
+  const root = baseUrl.replace(/\/$/, "");
+  const url = root.endsWith("/images/generations") ? root : `${root}/images/generations`;
+  const result = await fetchImage(
+    url,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        prompt,
+        size: /^\d+x\d+$/.test(size) ? size : "1024x1536",
+        n: 1,
+      }),
+    },
+    timeout,
+    apiKey,
+  );
+  if (result.status === 401 || result.status === 403) {
+    throw new Error("Der Bilddienst hat die Bilderzeugung abgelehnt. Prüfen Sie den Bild-API-Schlüssel unter Verwaltung > Plattformen, Bereich Bilder.");
+  }
+  if (result.status < 200 || result.status >= 300 || !result.bytes.length) {
+    throw new Error(`Der Bilddienst hat kein Foto geliefert (${result.status}).`);
+  }
+  if (sniffImage(result.bytes)) return result.bytes;
+  return readGeneratedImage(result.bytes.toString("utf8"), "Der Bilddienst");
 }
 
 async function generatePollinations(prompt: string, apiKey: string, timeout: number, seed: number): Promise<Buffer> {
@@ -513,38 +681,70 @@ async function generatePollinations(prompt: string, apiKey: string, timeout: num
   );
 }
 
-async function generatePhoto(prompt: string, seed: number): Promise<{ bytes: Buffer; source: string }> {
+type ImageSetup = {
+  provider: ImageProviderId;
+  baseUrl: string;
+  model: string;
+  size: string;
+  timeout: number;
+  apiKey: string;
+  pollinationsKey: string;
+};
+
+async function readImageSetup(): Promise<ImageSetup> {
   const config = await readConfig("images");
-  const openaiKey = await readSecret("images", "image_api_key");
+  const apiKey = await readSecret("images", "image_api_key");
   const pollinationsKey = await readSecret("images", "image_pollinations_key");
-  const timeout = Math.max(40, Number(config.image_timeout) || 40);
-  const baseUrl = String(config.image_base_url || "").trim() || "https://api.openai.com/v1";
-  const model = String(config.image_model || "").trim() || "dall-e-3";
+  const savedProvider = String(config.image_provider || "auto");
+  const savedBase = String(config.image_base_url || "").trim();
+  const savedModel = String(config.image_model || "").trim();
+  const provider = resolveImageProvider(savedProvider, savedBase, savedModel);
+  const preset = imageProviderPreset(provider);
+  return {
+    provider,
+    baseUrl: savedBase || preset?.baseUrl || "",
+    model: savedModel || preset?.model || "",
+    size: String(config.image_size || "").trim(),
+    timeout: Math.max(60, Number(config.image_timeout) || 60),
+    apiKey,
+    pollinationsKey,
+  };
+}
+
+async function generateConfiguredPhoto(prompt: string, setup: ImageSetup): Promise<{ bytes: Buffer; source: string }> {
   const noTextPrompt = `${prompt} The photograph contains no text, no letters, no logo, and no watermark.`;
-
-  if (openaiKey) {
-    try {
-      return {
-        bytes: await generateOpenAi(noTextPrompt, openaiKey, baseUrl, model, timeout),
-        source: "openai-dall-e-3",
-      };
-    } catch (error) {
-      if (String(config.image_provider || "auto").toLowerCase() === "openai") throw error;
-    }
-  }
-
-  try {
+  if (setup.provider === "gemini") {
     return {
-      bytes: await generatePollinations(noTextPrompt, pollinationsKey, Math.max(timeout, 90), seed),
-      source: pollinationsKey ? "pollinations-flux" : "pollinations-flux-public",
-    };
-  } catch (error) {
-    if (!openaiKey) throw error;
-    return {
-      bytes: await generateOpenAi(noTextPrompt, openaiKey, baseUrl, model, timeout),
-      source: "openai-dall-e-3",
+      bytes: await generateGemini(noTextPrompt, setup.apiKey, setup.baseUrl, setup.model, setup.timeout),
+      source: "gemini",
     };
   }
+  if (setup.provider === "generic") {
+    return {
+      bytes: await generateGeneric(noTextPrompt, setup.apiKey, setup.baseUrl, setup.model, setup.size, setup.timeout),
+      source: "generic",
+    };
+  }
+  if (setup.provider === "pollinations") {
+    return {
+      bytes: await generatePollinations(noTextPrompt, setup.pollinationsKey || setup.apiKey, Math.max(setup.timeout, 90), Date.now() % 100000),
+      source: "pollinations-flux",
+    };
+  }
+  return {
+    bytes: await generateOpenAi(noTextPrompt, setup.apiKey, setup.baseUrl, setup.model, setup.size, setup.timeout),
+    source: "openai",
+  };
+}
+
+async function generatePhoto(prompt: string, seed: number): Promise<{ bytes: Buffer; source: string }> {
+  const setup = await readImageSetup();
+  const noTextPrompt = `${prompt} The photograph contains no text, no letters, no logo, and no watermark.`;
+  if (setup.apiKey) return generateConfiguredPhoto(prompt, setup);
+  return {
+    bytes: await generatePollinations(noTextPrompt, setup.pollinationsKey, Math.max(setup.timeout, 90), seed),
+    source: setup.pollinationsKey ? "pollinations-flux" : "pollinations-flux-public",
+  };
 }
 
 function overlaySvg(headline: string, subline: string, credit: string): Buffer {
@@ -594,6 +794,8 @@ async function composeLeadImage(photo: Buffer, plan: MotifPlan, credit: string):
 
 export async function generateLeadImages(job: JobAd): Promise<LeadImage[]> {
   const plans = await planMotifs(job);
+  const scene = jobScene(job);
+  const setup = await readImageSetup();
   const used = new Set<string>();
   const usedTitles = new Set<string>();
   const usedCreators = new Set<string>();
@@ -601,10 +803,15 @@ export async function generateLeadImages(job: JobAd): Promise<LeadImage[]> {
   const images: LeadImage[] = [];
   for (const index of [1, 2, 3]) {
     const plan = plans[index - 1];
-    const stock = await findStockPhoto(plan, plans, used, usedTitles, usedCreators, pool);
-    const photo = stock
-      ? { bytes: stock.bytes, source: "openverse-real", credit: stock.credit }
-      : { ...(await generatePhoto(plan.prompt, job.id * 10 + index)), credit: "" };
+    let photo: { bytes: Buffer; source: string; credit: string };
+    if (setup.apiKey) {
+      photo = { ...(await generateConfiguredPhoto(plan.prompt, setup)), credit: "" };
+    } else {
+      const stock = await findStockPhoto(plan, plans, used, usedTitles, usedCreators, pool, scene.words, scene.care);
+      photo = stock
+        ? { bytes: stock.bytes, source: "openverse-real", credit: stock.credit }
+        : { ...(await generatePhoto(plan.prompt, job.id * 10 + index)), credit: "" };
+    }
     const content = await composeLeadImage(photo.bytes, plan, photo.credit);
     images.push({
       filename: `motiv-${index}.jpg`,
@@ -617,13 +824,13 @@ export async function generateLeadImages(job: JobAd): Promise<LeadImage[]> {
 }
 
 export async function imageGenerationHint(): Promise<string> {
-  const openaiKey = await readSecret("images", "image_api_key");
-  const pollinationsKey = await readSecret("images", "image_pollinations_key");
-  if (openaiKey) {
-    return "Zuerst echte Openverse-Fotos. Fehlt ein passendes Foto, erzeugt OpenAI dall-e-3 ein Foto. Danach kommen Überschrift, Unterzeile und CL Technology GmbH auf das Bild.";
+  const setup = await readImageSetup();
+  if (setup.apiKey) {
+    const label = imageProviderPreset(setup.provider)?.label || "Bildanbieter";
+    return `Die Motive werden mit ${label} erzeugt, passend zu Stellentitel und Beschreibung. Danach kommen Überschrift, Unterzeile und CL Technology GmbH auf das Bild.`;
   }
-  if (pollinationsKey) {
-    return "Zuerst echte Openverse-Fotos. Fehlt ein passendes Foto, erzeugt Pollinations mit dem Modell flux ein Foto. Danach kommen Überschrift, Unterzeile und CL Technology GmbH auf das Bild.";
+  if (setup.pollinationsKey) {
+    return "Kein Bild-API-Schlüssel gespeichert. Zuerst echte Fotos passend zur Stellenanzeige. Fehlt ein passendes Foto, erzeugt Pollinations ein Foto. Danach kommen Überschrift, Unterzeile und CL Technology GmbH auf das Bild.";
   }
-  return "Zuerst echte Openverse-Fotos, ohne Schlüssel. Fehlt ein passendes Foto, erzeugt Pollinations mit dem Modell flux ein Foto. Ein Pollinations-Schlüssel unter Verwaltung > Plattformen, Bereich Bilder, ist optional. Danach kommen Überschrift, Unterzeile und CL Technology GmbH auf das Bild.";
+  return "Kein Bild-API-Schlüssel gespeichert. Zuerst echte Fotos passend zu Stellentitel und Beschreibung. Für OpenAI, Gemini / Nano Banana oder einen anderen Bilddienst speichern Sie Bildanbieter, Basis-URL, Modell und Bild-API-Schlüssel unter Verwaltung > Plattformen, Bereich Bilder.";
 }

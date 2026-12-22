@@ -118,10 +118,15 @@ export async function POST(request: Request, context: RouteContext) {
     try {
       const sources = await replaceLeadImages(jobId);
       const stock = sources.filter((source) => source === "openverse-real").length;
+      const configured = sources.filter((source) => source === "openai" || source === "gemini" || source === "generic").length;
       const feedback =
         stock === 3
           ? "Drei Motive mit echten Fotos erzeugt."
-          : `Drei Motive erzeugt. ${stock} davon sind echte Fotos.`;
+          : configured === 3
+            ? "Drei Motive mit dem gespeicherten Bildanbieter erzeugt."
+            : stock > 0
+              ? `Drei Motive erzeugt. ${stock} davon sind echte Fotos.`
+              : "Drei Motive erzeugt.";
       return NextResponse.json({
         media: await listMedia(jobId),
         feedback,
