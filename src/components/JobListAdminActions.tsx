@@ -10,6 +10,9 @@ export function JobListAdminActions({ id }: { id: number }) {
       <a className="btn btn--ghost btn--small" href={`/verwaltung/stellenanzeige/${id}`}>
         Bearbeiten
       </a>
+      <a className="btn btn--small" href={`/verwaltung/stellenanzeige/${id}/social`}>
+        In sozialen Medien veröffentlichen
+      </a>
       <button
         className="btn btn--ghost btn--small"
         type="button"

@@ -43,6 +43,11 @@ export function JobAdminPanel({ job }: { job: JobAd }) {
       <p>
         <Link href={`/verwaltung/stellenanzeige/${job.id}`}>Im Assistenten bearbeiten</Link>
       </p>
+      <p>
+        <Link className="btn" href={`/verwaltung/stellenanzeige/${job.id}/social`}>
+          In sozialen Medien veröffentlichen
+        </Link>
+      </p>
       <label>Titel<input name="title" defaultValue={job.title} required /></label>
       <label>Ort<input name="location" defaultValue={job.location} /></label>
       <label>Art<input name="employmentType" defaultValue={job.employment_type} /></label>
