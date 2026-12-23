@@ -23,8 +23,8 @@ async function replaceScreening(jobId: number, input: JobWizardInput): Promise<v
   await sql("delete from job_screening_questions where job_id = $1", [jobId]);
   for (const [index, question] of questions.entries()) {
     await sql(
-      `insert into job_screening_questions (job_id, question, kind, choices, active, sort_order)
-       values ($1,$2,$3,$4,true,$5)`,
+      `insert into job_screening_questions (job_id, question, kind, choices, active, required, sort_order)
+       values ($1,$2,$3,$4,true,true,$5)`,
       [jobId, question.question, question.kind, question.choices, index + 1],
     );
   }

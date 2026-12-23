@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getJobAd } from "@/lib/jobs-db";
 import { hasCurriculumVitae, loadProfile, profileReadyForApply } from "@/lib/profile";
+import { choiceList, loadScreeningQuestions } from "@/lib/screening";
 import { getSessionUser } from "@/lib/session";
 import { sql } from "@/lib/db";
 import { isSameOriginRequest } from "@/lib/origin";
@@ -81,6 +82,39 @@ export async function POST(request: Request) {
     );
   }
 
+  const questions = (await loadScreeningQuestions(job.id)).filter((question) => question.active);
+  const submitted = Array.isArray(body.screeningAnswers) ? body.screeningAnswers : [];
+  const answerById = new Map<number, string>();
+  for (const item of submitted) {
+    const row = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+    const questionId = Number(row.questionId);
+    if (!Number.isInteger(questionId)) continue;
+    answerById.set(questionId, clean(row.answer, 1000));
+  }
+  const storedAnswers: { questionId: number; question: string; answer: string; required: boolean }[] = [];
+  for (const question of questions) {
+    const answer = answerById.get(question.id) ?? "";
+    const required = question.required !== false;
+    if (required && !answer) {
+      return NextResponse.json(
+        { error: "Bitte beantworten Sie alle Pflichtfragen." },
+        { status: 400 },
+      );
+    }
+    if (answer && question.kind === "yes_no" && answer !== "Ja" && answer !== "Nein") {
+      return NextResponse.json({ error: "Bitte beantworten Sie die Screening-Fragen gültig." }, { status: 400 });
+    }
+    if (answer && question.kind === "choice" && !choiceList(question.choices).includes(answer)) {
+      return NextResponse.json({ error: "Bitte beantworten Sie die Screening-Fragen gültig." }, { status: 400 });
+    }
+    storedAnswers.push({
+      questionId: question.id,
+      question: question.question,
+      answer,
+      required,
+    });
+  }
+
   const rows = await sql<{ id: string }>(
     `insert into applications (
       user_id, first_name, last_name, email, phone, position_id, position_title,
@@ -102,9 +136,20 @@ export async function POST(request: Request) {
     ],
   );
 
+  const applicationId = rows[0]?.id;
+  if (applicationId) {
+    for (const item of storedAnswers) {
+      await sql(
+        `insert into application_screening_answers (application_id, question_id, question, answer, required)
+         values ($1,$2,$3,$4,$5)`,
+        [applicationId, item.questionId, item.question, item.answer, item.required],
+      );
+    }
+  }
+
   return NextResponse.json({
     ok: true,
-    id: rows[0]?.id,
+    id: applicationId,
     message: "Ihre Bewerbung wurde erfolgreich übermittelt.",
   });
 }

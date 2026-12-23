@@ -5,6 +5,7 @@ import { ApplicationForm } from "@/components/ApplicationForm";
 import { applicationPath, withReturn } from "@/lib/apply-return";
 import { getJobAd } from "@/lib/jobs-db";
 import { hasCurriculumVitae, loadProfile, profileReadyForApply } from "@/lib/profile";
+import { loadScreeningQuestions } from "@/lib/screening";
 import { getSessionUser } from "@/lib/session";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -58,6 +59,15 @@ export default async function ApplyPage({ params }: PageProps) {
 
   const cv = profile.documents.find((doc) => doc.kind === "cv");
   const person = [profile.profile.firstName, profile.profile.lastName].filter(Boolean).join(" ");
+  const questions = (await loadScreeningQuestions(jobId))
+    .filter((question) => question.active)
+    .map((question) => ({
+      id: question.id,
+      question: question.question,
+      kind: question.kind,
+      choices: question.choices,
+      required: question.required !== false,
+    }));
 
   return (
     <section className="section">
@@ -72,6 +82,7 @@ export default async function ApplyPage({ params }: PageProps) {
           profileName={person || user.email}
           cvTitle={cv?.title || cv?.filename || "Lebenslauf"}
           cvFilename={cv?.filename || ""}
+          questions={questions}
         />
       </div>
       <p>

@@ -4,30 +4,18 @@ import { generateScreeningQuestions } from "@/lib/job-ai";
 import { clean } from "@/lib/job-wizard";
 import { getJobAd } from "@/lib/jobs-db";
 import { screeningConfirmed } from "@/lib/job-social";
+import { loadScreeningQuestions } from "@/lib/screening";
 import { sql } from "@/lib/db";
 import { isSameOriginRequest } from "@/lib/origin";
 
 type RouteContext = { params: Promise<{ id: string }> };
-
-async function loadQuestions(jobId: number) {
-  return sql<{
-    id: number;
-    question: string;
-    kind: string;
-    choices: string;
-    active: boolean;
-  }>(
-    "select id, question, kind, choices, active from job_screening_questions where job_id = $1 order by sort_order, id",
-    [jobId],
-  );
-}
 
 export async function GET(_request: Request, context: RouteContext) {
   if (!(await isOwner())) return NextResponse.json({ error: "Nicht berechtigt." }, { status: 401 });
   const jobId = Number((await context.params).id);
   if (!(await getJobAd(jobId))) return NextResponse.json({ error: "Anzeige nicht gefunden." }, { status: 404 });
   return NextResponse.json({
-    questions: await loadQuestions(jobId),
+    questions: await loadScreeningQuestions(jobId),
     confirmed: await screeningConfirmed(jobId),
   });
 }
@@ -54,8 +42,8 @@ export async function POST(request: Request, context: RouteContext) {
     await sql("delete from job_screening_questions where job_id = $1", [jobId]);
     for (const [index, question] of questions.entries()) {
       await sql(
-        `insert into job_screening_questions (job_id, question, kind, choices, active, sort_order)
-         values ($1,$2,$3,$4,true,$5)`,
+        `insert into job_screening_questions (job_id, question, kind, choices, active, required, sort_order)
+         values ($1,$2,$3,$4,true,true,$5)`,
         [jobId, question.question, question.kind, question.choices, index + 1],
       );
     }
@@ -75,9 +63,9 @@ export async function POST(request: Request, context: RouteContext) {
       if (!question) continue;
       const kind = row.kind === "text" || row.kind === "choice" ? row.kind : "yes_no";
       await sql(
-        `insert into job_screening_questions (job_id, question, kind, choices, active, sort_order)
-         values ($1,$2,$3,$4,$5,$6)`,
-        [jobId, question, kind, clean(row.choices, 400), row.active !== false, index + 1],
+        `insert into job_screening_questions (job_id, question, kind, choices, active, required, sort_order)
+         values ($1,$2,$3,$4,$5,$6,$7)`,
+        [jobId, question, kind, clean(row.choices, 400), row.active !== false, row.required !== false, index + 1],
       );
     }
     await sql(
@@ -103,7 +91,7 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   return NextResponse.json({
-    questions: await loadQuestions(jobId),
+    questions: await loadScreeningQuestions(jobId),
     confirmed: await screeningConfirmed(jobId),
   });
 }

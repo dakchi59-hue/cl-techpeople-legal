@@ -11,19 +11,37 @@ export type ApplyJob = {
   focus: string;
 };
 
+export type ApplyQuestion = {
+  id: number;
+  question: string;
+  kind: string;
+  choices: string;
+  required: boolean;
+};
+
+function choicesOf(choices: string): string[] {
+  return choices
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 export function ApplicationForm({
   job,
   profileName,
   cvTitle,
   cvFilename,
+  questions = [],
 }: {
   job: ApplyJob;
   profileName: string;
   cvTitle: string;
   cvFilename: string;
+  questions?: ApplyQuestion[];
 }) {
   const [applyWith, setApplyWith] = useState<"cv" | "profile">("cv");
   const [coverLetter, setCoverLetter] = useState("");
+  const [answers, setAnswers] = useState<Record<number, string>>({});
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +60,10 @@ export function ApplicationForm({
           coverLetter,
           privacyAccepted,
           applyWith,
+          screeningAnswers: questions.map((question) => ({
+            questionId: question.id,
+            answer: answers[question.id] ?? "",
+          })),
         }),
       });
       const data = (await response.json()) as { error?: string; id?: string };
@@ -115,6 +137,74 @@ export function ApplicationForm({
           onChange={(e) => setCoverLetter(e.target.value)}
         />
       </label>
+      {questions.length ? (
+        <fieldset className="apply-form">
+          <legend>Screening-Fragen</legend>
+          {questions.map((question) => {
+            const value = answers[question.id] ?? "";
+            const label = `${question.question}${question.required ? " *" : " (optional)"}`;
+            if (question.kind === "yes_no") {
+              return (
+                <fieldset key={question.id} className="apply-form">
+                  <legend>{label}</legend>
+                  {["Ja", "Nein"].map((choice) => (
+                    <label key={choice} className="apply-form__check">
+                      <input
+                        type="radio"
+                        name={`screening-${question.id}`}
+                        checked={value === choice}
+                        required={question.required}
+                        onInvalid={(event) => event.currentTarget.setCustomValidity("Bitte beantworten Sie diese Pflichtfrage.")}
+                        onChange={(event) => {
+                          event.currentTarget.setCustomValidity("");
+                          setAnswers({ ...answers, [question.id]: choice });
+                        }}
+                      />
+                      <span>{choice}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              );
+            }
+            if (question.kind === "choice") {
+              return (
+                <label key={question.id}>
+                  {label}
+                  <select
+                    value={value}
+                    required={question.required}
+                    onInvalid={(event) => event.currentTarget.setCustomValidity("Bitte beantworten Sie diese Pflichtfrage.")}
+                    onChange={(e) => {
+                      e.currentTarget.setCustomValidity("");
+                      setAnswers({ ...answers, [question.id]: e.target.value });
+                    }}
+                  >
+                    <option value="">Bitte wählen</option>
+                    {choicesOf(question.choices).map((choice) => (
+                      <option key={choice}>{choice}</option>
+                    ))}
+                  </select>
+                </label>
+              );
+            }
+            return (
+              <label key={question.id}>
+                {label}
+                <textarea
+                  rows={3}
+                  required={question.required}
+                  value={value}
+                  onInvalid={(event) => event.currentTarget.setCustomValidity("Bitte beantworten Sie diese Pflichtfrage.")}
+                  onChange={(e) => {
+                    e.currentTarget.setCustomValidity("");
+                    setAnswers({ ...answers, [question.id]: e.target.value });
+                  }}
+                />
+              </label>
+            );
+          })}
+        </fieldset>
+      ) : null}
       <label className="apply-form__check">
         <input
           type="checkbox"
