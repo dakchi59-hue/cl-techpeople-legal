@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApplyStartButton } from "@/components/ApplyStartButton";
+import { VisitSourceMarker } from "@/components/VisitSourceMarker";
 import { JobAdminPanel } from "@/components/JobAdminPanel";
 import { isOwner } from "@/lib/admin";
 import { getJobAd } from "@/lib/jobs-db";
@@ -28,6 +29,7 @@ export default async function JobDetailPage({ params }: PageProps) {
 
   return (
     <>
+      <VisitSourceMarker jobId={jobId} />
       <header className="page-hero">
         <p className="section__eyebrow">Karriere</p>
         <h1>{job.title}</h1>

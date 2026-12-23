@@ -28,6 +28,10 @@ export default async function VerwaltungPage() {
           <h3>Neue Stellenanzeige</h3>
           <p>Assistent mit Eckdaten, KI, Social Ads, Screening und Meta Setup.</p>
         </Link>
+        <Link href="/verwaltung/bewerbungen" className="job">
+          <h3>Bewerbungen</h3>
+          <p>Bewerber je Stellenanzeige nach Matching ansehen.</p>
+        </Link>
         <Link href="/verwaltung/admins/neu" className="job">
           <h3>Neuer Admin anlegen</h3>
           <p>Weiteren Admin mit Bestätigungs-E-Mail anlegen.</p>

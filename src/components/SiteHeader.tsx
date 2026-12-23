@@ -11,6 +11,7 @@ const adminNav = {
   label: "Verwaltung",
   children: [
     { href: "/verwaltung/stellenanzeige", label: "Neue Stellenanzeige" },
+    { href: "/verwaltung/bewerbungen", label: "Bewerbungen" },
     { href: "/verwaltung/admins/neu", label: "Neuer Admin anlegen" },
     { href: "/verwaltung/schulungen", label: "Schulungen" },
     { href: "/verwaltung/produkte", label: "Produkte" },

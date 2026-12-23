@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ApplicationForm } from "@/components/ApplicationForm";
+import { VisitSourceMarker } from "@/components/VisitSourceMarker";
 import { applicationPath, withReturn } from "@/lib/apply-return";
 import { getJobAd } from "@/lib/jobs-db";
 import { hasCurriculumVitae, loadProfile, profileReadyForApply } from "@/lib/profile";
@@ -76,6 +77,7 @@ export default async function ApplyPage({ params }: PageProps) {
         <h1>Bewerbung</h1>
         <p>{job.title}</p>
       </header>
+      <VisitSourceMarker jobId={jobId} />
       <div className="apply-shell">
         <ApplicationForm
           job={job}

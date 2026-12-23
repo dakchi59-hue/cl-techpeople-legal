@@ -47,6 +47,7 @@ export async function POST(request: Request) {
   const coverLetter = clean(body.coverLetter, 4000);
   const privacyAccepted = body.privacyAccepted === true;
   const applyWith = body.applyWith === "profile" ? "profile" : body.applyWith === "cv" ? "cv" : "";
+  const visitSource = body.visitSource === "social" ? "social" : "website";
   const job = Number.isInteger(jobId) ? await getJobAd(jobId) : undefined;
   if (!job) {
     return NextResponse.json({ error: "Bitte wählen Sie eine offene Position." }, { status: 400 });
@@ -131,8 +132,8 @@ export async function POST(request: Request) {
   const rows = await sql<{ id: string }>(
     `insert into applications (
       user_id, first_name, last_name, email, phone, position_id, position_title,
-      cover_letter, available_from, privacy_accepted, apply_source
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      cover_letter, available_from, privacy_accepted, apply_source, visit_source
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
     returning id`,
     [
       user.id,
@@ -146,6 +147,7 @@ export async function POST(request: Request) {
       bundle.profile.availableFrom,
       privacyAccepted,
       applyWith,
+      visitSource,
     ],
   );
 

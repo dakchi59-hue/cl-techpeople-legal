@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { readVisitSource } from "@/components/VisitSourceMarker";
 
 export type ApplyJob = {
   id: number;
@@ -71,6 +72,7 @@ export function ApplicationForm({
           coverLetter,
           privacyAccepted,
           applyWith,
+          visitSource: readVisitSource(job.id),
           screeningAnswers: questions.map((question) => ({
             questionId: question.id,
             answer: answers[question.id] ?? "",
