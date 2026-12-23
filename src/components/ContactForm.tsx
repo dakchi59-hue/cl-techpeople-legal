@@ -2,11 +2,11 @@
 
 import { FormEvent, useRef, useState } from "react";
 
-export function ContactForm() {
+export function ContactForm({ initialMessage = "" }: { initialMessage?: string }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(initialMessage);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export function ContactForm() {
       setName("");
       setEmail("");
       setPhone("");
-      setMessage("");
+      setMessage(initialMessage);
     } catch {
       setError("Die Nachricht konnte nicht gesendet werden.");
     } finally {
