@@ -16,7 +16,7 @@ type Question = {
   question: string;
   kind: ScreeningKind;
   choices: string;
-  options: ChoiceOption[];
+  options?: ChoiceOption[];
   active: boolean;
   required: boolean;
   fail_on_no: boolean;
@@ -59,13 +59,22 @@ function optionsFromChoices(choices: string): ChoiceOption[] {
   return legacy.length ? legacy : [{ label: "", pass: false }];
 }
 
+function choiceOptions(question: Question): ChoiceOption[] {
+  return Array.isArray(question.options) ? question.options : [];
+}
+
 function normalize(question: Question): Question {
   const kind = screeningKind(question.kind);
+  const choices = question.choices ?? "";
+  let options: ChoiceOption[] = [];
+  if (kind === "choice") {
+    options = Array.isArray(question.options) ? question.options : choices ? optionsFromChoices(choices) : [];
+  }
   return {
     ...question,
     kind,
-    choices: question.choices ?? "",
-    options: kind === "choice" ? optionsFromChoices(question.choices ?? "") : [],
+    choices,
+    options,
     required: question.required !== false,
     active: question.active !== false,
     fail_on_no: kind === "yes_no" && question.fail_on_no === true,
@@ -101,7 +110,7 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
           choices:
             question.kind === "choice"
               ? JSON.stringify(
-                  question.options
+                  choiceOptions(question)
                     .map((option) => ({ label: option.label.trim(), pass: option.pass === true }))
                     .filter((option) => option.label),
                 )
@@ -123,16 +132,14 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
     const next = [...questions];
     const current = { ...questions[index], ...patch };
     if (patch.kind && patch.kind !== "yes_no") current.fail_on_no = false;
-    if (patch.kind === "choice" && current.options.length === 0) {
-      current.options = [{ label: "", pass: false }];
-    }
+    if (!Array.isArray(current.options)) current.options = [];
     next[index] = current;
     setQuestions(next);
   }
 
   function updateOption(questionIndex: number, optionIndex: number, patch: Partial<ChoiceOption>) {
     const question = questions[questionIndex];
-    const options = question.options.map((option, index) => (index === optionIndex ? { ...option, ...patch } : option));
+    const options = choiceOptions(question).map((option, index) => (index === optionIndex ? { ...option, ...patch } : option));
     update(questionIndex, { options });
   }
 
@@ -170,7 +177,7 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
               <div className="screening-criteria">
                 <h3>Kriterien / Antwortoptionen</h3>
                 <p className="apply-form__hint">Nicht markierte Optionen = nicht bestanden (Knock-out).</p>
-                {question.options.map((option, optionIndex) => (
+                {choiceOptions(question).map((option, optionIndex) => (
                   <div key={optionIndex} className="screening-criteria__row">
                     <input
                       value={option.label}
@@ -190,7 +197,7 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
                       type="button"
                       onClick={() =>
                         update(index, {
-                          options: question.options.filter((_, current) => current !== optionIndex),
+                          options: choiceOptions(question).filter((_, current) => current !== optionIndex),
                         })
                       }
                     >
@@ -201,7 +208,7 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
                 <button
                   className="btn btn--ghost"
                   type="button"
-                  onClick={() => update(index, { options: [...question.options, { label: "", pass: false }] })}
+                  onClick={() => update(index, { options: [...choiceOptions(question), { label: "", pass: false }] })}
                 >
                   Kriterium hinzufügen
                 </button>
