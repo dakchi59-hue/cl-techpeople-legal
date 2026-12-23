@@ -4,7 +4,14 @@ import { generateScreeningQuestions } from "@/lib/job-ai";
 import { clean } from "@/lib/job-wizard";
 import { getJobAd } from "@/lib/jobs-db";
 import { screeningConfirmed } from "@/lib/job-social";
-import { choiceList, loadScreeningQuestions, screeningKind } from "@/lib/screening";
+import {
+  choiceList,
+  loadScreeningQuestions,
+  parseChoiceOptions,
+  screeningKind,
+  serializeChoiceOptions,
+  type ScreeningChoiceOption,
+} from "@/lib/screening";
 import { sql } from "@/lib/db";
 import { isSameOriginRequest } from "@/lib/origin";
 
@@ -69,12 +76,26 @@ export async function POST(request: Request, context: RouteContext) {
       const question = clean(row.question, 400);
       if (!question) continue;
       const kind = screeningKind(row.kind);
-      const choices = kind === "choice" ? clean(row.choices, 400) : "";
-      if (kind === "choice" && choiceList(choices).length < 1) {
-        return NextResponse.json(
-          { error: "Bitte geben Sie mindestens ein Kriterium für Auswahl / Kriterien an." },
-          { status: 400 },
-        );
+      let choices = "";
+      if (kind === "choice") {
+        const options = Array.isArray(row.options)
+          ? row.options
+              .map((item) => {
+                const option = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+                return {
+                  label: clean(option.label, 200),
+                  pass: option.pass === true,
+                } satisfies ScreeningChoiceOption;
+              })
+              .filter((item) => item.label)
+          : parseChoiceOptions(clean(row.choices, 4000));
+        choices = serializeChoiceOptions(options);
+        if (choiceList(choices).length < 1) {
+          return NextResponse.json(
+            { error: "Bitte geben Sie mindestens ein Kriterium für Auswahl / Kriterien an." },
+            { status: 400 },
+          );
+        }
       }
       prepared.push({
         question,

@@ -937,6 +937,33 @@ img {
   flex: 1 1 auto;
 }
 
+.screening-criteria {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.screening-criteria h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.screening-criteria__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.screening-criteria__row .btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .screening-criteria__row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .apply-form__error {
   margin: 0;
   color: #9b2c2c;

@@ -6,11 +6,17 @@ import { WizardSteps } from "@/components/WizardSteps";
 
 type ScreeningKind = "yes_no" | "text" | "choice";
 
+type ChoiceOption = {
+  label: string;
+  pass: boolean;
+};
+
 type Question = {
   id?: number;
   question: string;
   kind: ScreeningKind;
   choices: string;
+  options: ChoiceOption[];
   active: boolean;
   required: boolean;
   fail_on_no: boolean;
@@ -26,12 +32,40 @@ function screeningKind(value: unknown): ScreeningKind {
   return value === "text" || value === "choice" ? value : "yes_no";
 }
 
+function optionsFromChoices(choices: string): ChoiceOption[] {
+  const raw = (choices ?? "").trim();
+  if (!raw) return [{ label: "", pass: false }];
+  if (raw.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed) && parsed.length) {
+        return parsed.map((item) => {
+          const row = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+          return {
+            label: typeof row.label === "string" ? row.label : "",
+            pass: row.pass === true,
+          };
+        });
+      }
+    } catch {
+      return [{ label: "", pass: false }];
+    }
+  }
+  const legacy = raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((label) => ({ label, pass: false }));
+  return legacy.length ? legacy : [{ label: "", pass: false }];
+}
+
 function normalize(question: Question): Question {
   const kind = screeningKind(question.kind);
   return {
     ...question,
     kind,
     choices: question.choices ?? "",
+    options: kind === "choice" ? optionsFromChoices(question.choices ?? "") : [],
     required: question.required !== false,
     active: question.active !== false,
     fail_on_no: kind === "yes_no" && question.fail_on_no === true,
@@ -60,7 +94,20 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
     const response = await fetch(`/api/jobs/${jobId}/screening`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, questions }),
+      body: JSON.stringify({
+        action,
+        questions: questions.map((question) => ({
+          ...question,
+          choices:
+            question.kind === "choice"
+              ? JSON.stringify(
+                  question.options
+                    .map((option) => ({ label: option.label.trim(), pass: option.pass === true }))
+                    .filter((option) => option.label),
+                )
+              : "",
+        })),
+      }),
     });
     const data = (await response.json()) as { error?: string; questions?: Question[]; confirmed?: boolean };
     if (!response.ok) {
@@ -76,8 +123,17 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
     const next = [...questions];
     const current = { ...questions[index], ...patch };
     if (patch.kind && patch.kind !== "yes_no") current.fail_on_no = false;
+    if (patch.kind === "choice" && current.options.length === 0) {
+      current.options = [{ label: "", pass: false }];
+    }
     next[index] = current;
     setQuestions(next);
+  }
+
+  function updateOption(questionIndex: number, optionIndex: number, patch: Partial<ChoiceOption>) {
+    const question = questions[questionIndex];
+    const options = question.options.map((option, index) => (index === optionIndex ? { ...option, ...patch } : option));
+    update(questionIndex, { options });
   }
 
   return (
@@ -111,14 +167,45 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
               </select>
             </label>
             {question.kind === "choice" ? (
-              <label>
-                Kriterien
-                <input
-                  value={question.choices}
-                  placeholder="Durch Komma getrennt"
-                  onChange={(e) => update(index, { choices: e.target.value })}
-                />
-              </label>
+              <div className="screening-criteria">
+                <h3>Kriterien / Antwortoptionen</h3>
+                <p className="apply-form__hint">Nicht markierte Optionen = nicht bestanden (Knock-out).</p>
+                {question.options.map((option, optionIndex) => (
+                  <div key={optionIndex} className="screening-criteria__row">
+                    <input
+                      value={option.label}
+                      aria-label={`Kriterium ${optionIndex + 1}`}
+                      onChange={(e) => updateOption(index, optionIndex, { label: e.target.value })}
+                    />
+                    <label className="apply-form__check">
+                      <input
+                        type="checkbox"
+                        checked={option.pass}
+                        onChange={(e) => updateOption(index, optionIndex, { pass: e.target.checked })}
+                      />
+                      <span>Erfüllt / bestanden</span>
+                    </label>
+                    <button
+                      className="btn btn--ghost"
+                      type="button"
+                      onClick={() =>
+                        update(index, {
+                          options: question.options.filter((_, current) => current !== optionIndex),
+                        })
+                      }
+                    >
+                      Entfernen
+                    </button>
+                  </div>
+                ))}
+                <button
+                  className="btn btn--ghost"
+                  type="button"
+                  onClick={() => update(index, { options: [...question.options, { label: "", pass: false }] })}
+                >
+                  Kriterium hinzufügen
+                </button>
+              </div>
             ) : null}
             <label className="apply-form__check">
               <input
@@ -128,15 +215,17 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
               />
               <span>Pflicht</span>
             </label>
-            <label className="apply-form__check">
-              <input
-                type="checkbox"
-                checked={question.kind === "yes_no" && question.fail_on_no}
-                disabled={question.kind !== "yes_no"}
-                onChange={(e) => update(index, { fail_on_no: e.target.checked })}
-              />
-              <span>Nein = nicht bestanden</span>
-            </label>
+            {question.kind !== "choice" ? (
+              <label className="apply-form__check">
+                <input
+                  type="checkbox"
+                  checked={question.kind === "yes_no" && question.fail_on_no}
+                  disabled={question.kind !== "yes_no"}
+                  onChange={(e) => update(index, { fail_on_no: e.target.checked })}
+                />
+                <span>Nein = nicht bestanden</span>
+              </label>
+            ) : null}
             <label className="apply-form__check">
               <input
                 type="checkbox"

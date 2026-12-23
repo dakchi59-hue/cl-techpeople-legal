@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getJobAd } from "@/lib/jobs-db";
 import { hasCurriculumVitae, loadProfile, profileReadyForApply } from "@/lib/profile";
-import { choiceList, loadScreeningQuestions, screeningKind } from "@/lib/screening";
+import { choiceList, choicePasses, loadScreeningQuestions, screeningKind } from "@/lib/screening";
 import { getSessionUser } from "@/lib/session";
 import { sql } from "@/lib/db";
 import { isSameOriginRequest } from "@/lib/origin";
@@ -107,6 +107,12 @@ export async function POST(request: Request) {
     }
     if (answer && kind === "choice" && !choiceList(question.choices).includes(answer)) {
       return NextResponse.json({ error: "Bitte beantworten Sie die Screening-Fragen gültig." }, { status: 400 });
+    }
+    if (kind === "choice" && answer && !choicePasses(question.choices, answer)) {
+      return NextResponse.json(
+        { error: "Das Screening wurde nicht bestanden. Die Bewerbung wurde nicht gespeichert." },
+        { status: 400 },
+      );
     }
     if (kind === "yes_no" && question.fail_on_no === true && answer === "Nein") {
       return NextResponse.json(

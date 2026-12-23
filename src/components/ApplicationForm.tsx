@@ -20,7 +20,18 @@ export type ApplyQuestion = {
 };
 
 function choicesOf(choices: string): string[] {
-  return choices
+  const raw = choices.trim();
+  if (raw.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) {
+        return parsed.map((item) => (typeof item === "string" ? item.trim() : "")).filter(Boolean);
+      }
+    } catch {
+      return [];
+    }
+  }
+  return raw
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
