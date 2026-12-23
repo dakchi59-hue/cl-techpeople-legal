@@ -4,7 +4,7 @@ import { generateScreeningQuestions } from "@/lib/job-ai";
 import { clean } from "@/lib/job-wizard";
 import { getJobAd } from "@/lib/jobs-db";
 import { screeningConfirmed } from "@/lib/job-social";
-import { loadScreeningQuestions } from "@/lib/screening";
+import { choiceList, loadScreeningQuestions, screeningKind } from "@/lib/screening";
 import { sql } from "@/lib/db";
 import { isSameOriginRequest } from "@/lib/origin";
 
@@ -56,25 +56,41 @@ export async function POST(request: Request, context: RouteContext) {
 
   if (action === "save") {
     const questions = Array.isArray(body.questions) ? body.questions : [];
-    await sql("delete from job_screening_questions where job_id = $1", [jobId]);
-    for (const [index, item] of questions.entries()) {
+    const prepared: {
+      question: string;
+      kind: ReturnType<typeof screeningKind>;
+      choices: string;
+      active: boolean;
+      required: boolean;
+      fail_on_no: boolean;
+    }[] = [];
+    for (const item of questions) {
       const row = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
       const question = clean(row.question, 400);
       if (!question) continue;
-      const kind = row.kind === "text" || row.kind === "choice" ? row.kind : "yes_no";
+      const kind = screeningKind(row.kind);
+      const choices = kind === "choice" ? clean(row.choices, 400) : "";
+      if (kind === "choice" && choiceList(choices).length < 1) {
+        return NextResponse.json(
+          { error: "Bitte geben Sie mindestens ein Kriterium für Auswahl / Kriterien an." },
+          { status: 400 },
+        );
+      }
+      prepared.push({
+        question,
+        kind,
+        choices,
+        active: row.active !== false,
+        required: row.required !== false,
+        fail_on_no: kind === "yes_no" && row.fail_on_no === true,
+      });
+    }
+    await sql("delete from job_screening_questions where job_id = $1", [jobId]);
+    for (const [index, row] of prepared.entries()) {
       await sql(
         `insert into job_screening_questions (job_id, question, kind, choices, active, required, fail_on_no, sort_order)
          values ($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [
-          jobId,
-          question,
-          kind,
-          clean(row.choices, 400),
-          row.active !== false,
-          row.required !== false,
-          row.fail_on_no === true,
-          index + 1,
-        ],
+        [jobId, row.question, row.kind, row.choices, row.active, row.required, row.fail_on_no, index + 1],
       );
     }
     await sql(

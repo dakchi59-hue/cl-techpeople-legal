@@ -143,7 +143,7 @@ export function ApplicationForm({
           {questions.map((question) => {
             const value = answers[question.id] ?? "";
             const label = `${question.question}${question.required ? " *" : " (optional)"}`;
-            if (question.kind === "yes_no") {
+            if (question.kind !== "text" && question.kind !== "choice") {
               return (
                 <fieldset key={question.id} className="apply-form">
                   <legend>{label}</legend>
@@ -187,21 +187,24 @@ export function ApplicationForm({
                 </label>
               );
             }
-            return (
-              <label key={question.id}>
-                {label}
-                <textarea
-                  rows={3}
-                  required={question.required}
-                  value={value}
-                  onInvalid={(event) => event.currentTarget.setCustomValidity("Bitte beantworten Sie diese Pflichtfrage.")}
-                  onChange={(e) => {
-                    e.currentTarget.setCustomValidity("");
-                    setAnswers({ ...answers, [question.id]: e.target.value });
-                  }}
-                />
-              </label>
-            );
+            if (question.kind === "text") {
+              return (
+                <label key={question.id}>
+                  {label}
+                  <textarea
+                    rows={3}
+                    required={question.required}
+                    value={value}
+                    onInvalid={(event) => event.currentTarget.setCustomValidity("Bitte beantworten Sie diese Pflichtfrage.")}
+                    onChange={(e) => {
+                      e.currentTarget.setCustomValidity("");
+                      setAnswers({ ...answers, [question.id]: e.target.value });
+                    }}
+                  />
+                </label>
+              );
+            }
+            return null;
           })}
         </fieldset>
       ) : null}

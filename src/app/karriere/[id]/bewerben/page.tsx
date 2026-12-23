@@ -5,7 +5,7 @@ import { ApplicationForm } from "@/components/ApplicationForm";
 import { applicationPath, withReturn } from "@/lib/apply-return";
 import { getJobAd } from "@/lib/jobs-db";
 import { hasCurriculumVitae, loadProfile, profileReadyForApply } from "@/lib/profile";
-import { loadScreeningQuestions } from "@/lib/screening";
+import { loadScreeningQuestions, screeningKind } from "@/lib/screening";
 import { getSessionUser } from "@/lib/session";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -64,7 +64,7 @@ export default async function ApplyPage({ params }: PageProps) {
     .map((question) => ({
       id: question.id,
       question: question.question,
-      kind: question.kind,
+      kind: screeningKind(question.kind),
       choices: question.choices,
       required: question.required !== false,
     }));

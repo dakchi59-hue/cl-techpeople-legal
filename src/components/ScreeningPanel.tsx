@@ -4,22 +4,37 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { WizardSteps } from "@/components/WizardSteps";
 
+type ScreeningKind = "yes_no" | "text" | "choice";
+
 type Question = {
   id?: number;
   question: string;
-  kind: string;
+  kind: ScreeningKind;
   choices: string;
   active: boolean;
   required: boolean;
   fail_on_no: boolean;
 };
 
+const ANSWER_TYPES: { value: ScreeningKind; label: string }[] = [
+  { value: "yes_no", label: "Ja / Nein" },
+  { value: "text", label: "Freitext" },
+  { value: "choice", label: "Auswahl / Kriterien" },
+];
+
+function screeningKind(value: unknown): ScreeningKind {
+  return value === "text" || value === "choice" ? value : "yes_no";
+}
+
 function normalize(question: Question): Question {
+  const kind = screeningKind(question.kind);
   return {
     ...question,
+    kind,
+    choices: question.choices ?? "",
     required: question.required !== false,
     active: question.active !== false,
-    fail_on_no: question.fail_on_no === true,
+    fail_on_no: kind === "yes_no" && question.fail_on_no === true,
   };
 }
 
@@ -59,7 +74,9 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
 
   function update(index: number, patch: Partial<Question>) {
     const next = [...questions];
-    next[index] = { ...questions[index], ...patch };
+    const current = { ...questions[index], ...patch };
+    if (patch.kind && patch.kind !== "yes_no") current.fail_on_no = false;
+    next[index] = current;
     setQuestions(next);
   }
 
@@ -80,6 +97,29 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
                 onChange={(e) => update(index, { question: e.target.value })}
               />
             </label>
+            <label>
+              Antworttyp
+              <select
+                value={question.kind}
+                onChange={(e) => update(index, { kind: screeningKind(e.target.value) })}
+              >
+                {ANSWER_TYPES.map((type) => (
+                  <option key={type.value} value={type.value}>
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {question.kind === "choice" ? (
+              <label>
+                Kriterien
+                <input
+                  value={question.choices}
+                  placeholder="Durch Komma getrennt"
+                  onChange={(e) => update(index, { choices: e.target.value })}
+                />
+              </label>
+            ) : null}
             <label className="apply-form__check">
               <input
                 type="checkbox"
@@ -91,7 +131,8 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
             <label className="apply-form__check">
               <input
                 type="checkbox"
-                checked={question.fail_on_no}
+                checked={question.kind === "yes_no" && question.fail_on_no}
+                disabled={question.kind !== "yes_no"}
                 onChange={(e) => update(index, { fail_on_no: e.target.checked })}
               />
               <span>Nein = nicht bestanden</span>

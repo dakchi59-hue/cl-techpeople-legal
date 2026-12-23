@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getJobAd } from "@/lib/jobs-db";
 import { hasCurriculumVitae, loadProfile, profileReadyForApply } from "@/lib/profile";
-import { choiceList, loadScreeningQuestions } from "@/lib/screening";
+import { choiceList, loadScreeningQuestions, screeningKind } from "@/lib/screening";
 import { getSessionUser } from "@/lib/session";
 import { sql } from "@/lib/db";
 import { isSameOriginRequest } from "@/lib/origin";
@@ -95,19 +95,20 @@ export async function POST(request: Request) {
   for (const question of questions) {
     const answer = answerById.get(question.id) ?? "";
     const required = question.required !== false;
+    const kind = screeningKind(question.kind);
     if (required && !answer) {
       return NextResponse.json(
         { error: "Bitte beantworten Sie alle Pflichtfragen." },
         { status: 400 },
       );
     }
-    if (answer && question.kind === "yes_no" && answer !== "Ja" && answer !== "Nein") {
+    if (answer && kind === "yes_no" && answer !== "Ja" && answer !== "Nein") {
       return NextResponse.json({ error: "Bitte beantworten Sie die Screening-Fragen gültig." }, { status: 400 });
     }
-    if (answer && question.kind === "choice" && !choiceList(question.choices).includes(answer)) {
+    if (answer && kind === "choice" && !choiceList(question.choices).includes(answer)) {
       return NextResponse.json({ error: "Bitte beantworten Sie die Screening-Fragen gültig." }, { status: 400 });
     }
-    if (question.fail_on_no === true && answer === "Nein") {
+    if (kind === "yes_no" && question.fail_on_no === true && answer === "Nein") {
       return NextResponse.json(
         { error: "Das Screening wurde nicht bestanden. Die Bewerbung wurde nicht gespeichert." },
         { status: 400 },

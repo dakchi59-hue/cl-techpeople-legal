@@ -1,5 +1,7 @@
 import { sql } from "@/lib/db";
 
+export type ScreeningKind = "yes_no" | "text" | "choice";
+
 export type ScreeningQuestionRow = {
   id: number;
   question: string;
@@ -9,6 +11,10 @@ export type ScreeningQuestionRow = {
   required: boolean;
   fail_on_no: boolean;
 };
+
+export function screeningKind(value: unknown): ScreeningKind {
+  return value === "text" || value === "choice" ? value : "yes_no";
+}
 
 export async function loadScreeningQuestions(jobId: number): Promise<ScreeningQuestionRow[]> {
   return sql<ScreeningQuestionRow>(
