@@ -11,7 +11,17 @@ type Question = {
   choices: string;
   active: boolean;
   required: boolean;
+  fail_on_no: boolean;
 };
+
+function normalize(question: Question): Question {
+  return {
+    ...question,
+    required: question.required !== false,
+    active: question.active !== false,
+    fail_on_no: question.fail_on_no === true,
+  };
+}
 
 export function ScreeningPanel({ jobId }: { jobId: number }) {
   const router = useRouter();
@@ -22,7 +32,7 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
   async function reload() {
     const response = await fetch(`/api/jobs/${jobId}/screening`);
     const data = (await response.json()) as { questions?: Question[]; confirmed?: boolean };
-    setQuestions((data.questions ?? []).map((question) => ({ ...question, required: question.required !== false })));
+    setQuestions((data.questions ?? []).map(normalize));
     setConfirmed(Boolean(data.confirmed));
   }
 
@@ -42,9 +52,15 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
       setError(data.error || "Aktion fehlgeschlagen.");
       return;
     }
-    setQuestions((data.questions ?? []).map((question) => ({ ...question, required: question.required !== false })));
+    setQuestions((data.questions ?? []).map(normalize));
     setConfirmed(Boolean(data.confirmed));
     if (action === "confirm") router.push(`/verwaltung/stellenanzeige/${jobId}/meta`);
+  }
+
+  function update(index: number, patch: Partial<Question>) {
+    const next = [...questions];
+    next[index] = { ...questions[index], ...patch };
+    setQuestions(next);
   }
 
   return (
@@ -61,24 +77,32 @@ export function ScreeningPanel({ jobId }: { jobId: number }) {
               <textarea
                 rows={2}
                 value={question.question}
-                onChange={(e) => {
-                  const next = [...questions];
-                  next[index] = { ...question, question: e.target.value };
-                  setQuestions(next);
-                }}
+                onChange={(e) => update(index, { question: e.target.value })}
               />
             </label>
             <label className="apply-form__check">
               <input
                 type="checkbox"
                 checked={question.required}
-                onChange={(e) => {
-                  const next = [...questions];
-                  next[index] = { ...question, required: e.target.checked };
-                  setQuestions(next);
-                }}
+                onChange={(e) => update(index, { required: e.target.checked })}
               />
-              <span>Pflichtfrage{question.required ? "" : " (optional)"}</span>
+              <span>Pflicht</span>
+            </label>
+            <label className="apply-form__check">
+              <input
+                type="checkbox"
+                checked={question.fail_on_no}
+                onChange={(e) => update(index, { fail_on_no: e.target.checked })}
+              />
+              <span>Nein = nicht bestanden</span>
+            </label>
+            <label className="apply-form__check">
+              <input
+                type="checkbox"
+                checked={question.active}
+                onChange={(e) => update(index, { active: e.target.checked })}
+              />
+              <span>Aktiv</span>
             </label>
           </div>
         ))}

@@ -42,8 +42,8 @@ export async function POST(request: Request, context: RouteContext) {
     await sql("delete from job_screening_questions where job_id = $1", [jobId]);
     for (const [index, question] of questions.entries()) {
       await sql(
-        `insert into job_screening_questions (job_id, question, kind, choices, active, required, sort_order)
-         values ($1,$2,$3,$4,true,true,$5)`,
+        `insert into job_screening_questions (job_id, question, kind, choices, active, required, fail_on_no, sort_order)
+         values ($1,$2,$3,$4,true,true,false,$5)`,
         [jobId, question.question, question.kind, question.choices, index + 1],
       );
     }
@@ -63,9 +63,18 @@ export async function POST(request: Request, context: RouteContext) {
       if (!question) continue;
       const kind = row.kind === "text" || row.kind === "choice" ? row.kind : "yes_no";
       await sql(
-        `insert into job_screening_questions (job_id, question, kind, choices, active, required, sort_order)
-         values ($1,$2,$3,$4,$5,$6,$7)`,
-        [jobId, question, kind, clean(row.choices, 400), row.active !== false, row.required !== false, index + 1],
+        `insert into job_screening_questions (job_id, question, kind, choices, active, required, fail_on_no, sort_order)
+         values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [
+          jobId,
+          question,
+          kind,
+          clean(row.choices, 400),
+          row.active !== false,
+          row.required !== false,
+          row.fail_on_no === true,
+          index + 1,
+        ],
       );
     }
     await sql(

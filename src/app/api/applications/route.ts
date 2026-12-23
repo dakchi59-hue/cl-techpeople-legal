@@ -107,6 +107,12 @@ export async function POST(request: Request) {
     if (answer && question.kind === "choice" && !choiceList(question.choices).includes(answer)) {
       return NextResponse.json({ error: "Bitte beantworten Sie die Screening-Fragen gültig." }, { status: 400 });
     }
+    if (question.fail_on_no === true && answer === "Nein") {
+      return NextResponse.json(
+        { error: "Das Screening wurde nicht bestanden. Die Bewerbung wurde nicht gespeichert." },
+        { status: 400 },
+      );
+    }
     storedAnswers.push({
       questionId: question.id,
       question: question.question,
